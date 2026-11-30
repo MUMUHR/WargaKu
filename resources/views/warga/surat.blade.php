@@ -177,14 +177,20 @@
                                 $agamaTarget = ucfirst($wargaTarget?->agama ?? 'Islam');
                                 $alamatTarget = $wargaTarget?->alamat ?? ($surat->pemohon?->alamat ?? $alamatKeluarga);
                                 $keperluanTarget = $surat->keperluan;
+                                $waktuTolakStr = $surat->updated_at ? $surat->updated_at->translatedFormat('d F Y, H:i') . ' WIB' : '-';
                             @endphp
                             <tr class="ws-row-item" 
                                 data-status="{{ $statusStr }}" 
                                 data-pemohon="{{ strtolower($namaTarget) }}" 
                                 data-nosurat="{{ strtolower($surat->nomor_surat ?? '') }}" 
                                 data-keperluan="{{ strtolower($surat->keperluan) }}">
-                                <td style="font-weight: 600; color: #475569;">
-                                    {{ $surat->created_at ? $surat->created_at->translatedFormat('d M Y') : '-' }}
+                                <td>
+                                    <div style="font-weight: 600; color: #475569;">
+                                        {{ $surat->created_at ? $surat->created_at->translatedFormat('d M Y') : '-' }}
+                                    </div>
+                                    <div style="font-size: 11.5px; color: #64748b; margin-top: 2px;">
+                                        {{ $surat->created_at ? $surat->created_at->format('H:i') . ' WIB' : '-' }}
+                                    </div>
                                 </td>
                                 <td>
                                     <strong style="color: #0f172a; font-size: 14px;">{{ $namaTarget }}</strong>
@@ -221,6 +227,11 @@
                                         <span class="ws-badge-status ws-badge-status--disetujui">
                                             <i class='bx bx-check-circle'></i> Disetujui
                                         </span>
+                                        @if($surat->updated_at)
+                                            <div style="font-size: 11px; color: #64748b; margin-top: 4px; line-height: 1.35;">
+                                                {{ $surat->updated_at->translatedFormat('d M Y, H:i') }} WIB
+                                            </div>
+                                        @endif
                                     @elseif($statusStr === 'ditolak')
                                         <span class="ws-badge-status ws-badge-status--ditolak">
                                             <i class='bx bx-x-circle'></i> Ditolak
@@ -253,7 +264,7 @@
                                         </div>
                                     @elseif($statusStr === 'ditolak')
                                         <div style="display: flex; align-items: center; justify-content: flex-start;">
-                                            <button type="button" class="ws-btn-alasan-outline" onclick="bukaAlasanPenolakan({{ Js::from($surat->alasan ?? 'Berkas permohonan belum memenuhi syarat administratif RT.') }})">
+                                            <button type="button" class="ws-btn-alasan-outline" onclick="bukaAlasanPenolakan({{ Js::from($surat->alasan ?? 'Berkas permohonan belum memenuhi syarat administratif RT.') }}, {{ Js::from($waktuTolakStr) }})">
                                                 <i class='bx bx-error-circle'></i>
                                                 <span>Lihat Alasan</span>
                                             </button>
@@ -469,6 +480,13 @@
             </button>
         </div>
         <div class="ws-modal-body">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px;">
+                <span style="font-size: 12px; font-weight: 600; color: #64748b;">Waktu Penolakan:</span>
+                <span style="font-size: 12.5px; font-weight: 700; color: #dc2626; display: inline-flex; align-items: center; gap: 4px;">
+                    <i class='bx bx-time-five'></i>
+                    <span id="alasan-waktu-content">-</span>
+                </span>
+            </div>
             <p style="font-size: 12.5px; color: #64748b; margin: 0 0 10px 0;">
                 Catatan dari Pengurus RT 04 terkait pengajuan surat yang ditolak:
             </p>
@@ -734,8 +752,9 @@ function bukaPreviewDraftCustom(nama, ttl, jk, agama, alamat, keperluan) {
 }
 
 // Alasan Penolakan Modal
-function bukaAlasanPenolakan(teks) {
+function bukaAlasanPenolakan(teks, waktuTolak) {
     document.getElementById('alasan-text-content').textContent = teks;
+    document.getElementById('alasan-waktu-content').textContent = waktuTolak || '-';
     bukaModal('modal-alasan-penolakan');
 }
 

@@ -136,6 +136,7 @@
                     $statusLabel = is_object($s->status) ? $s->status->label() : ucfirst($s->status);
                     $tglStr = $s->created_at ? $s->created_at->format('d M Y') : '-';
                     $jamStr = $s->created_at ? $s->created_at->format('H:i') . ' WIB' : '-';
+                    $waktuTolakStr = $s->updated_at ? $s->updated_at->translatedFormat('d F Y, H:i') . ' WIB' : '-';
                     $pemohonNama = $s->pemohon?->nama ?? 'Warga RT';
                     $pemohonNik = $s->pemohon?->nik ?? '-';
                     $tujuanNama = $s->wargaTujuan?->nama ?? $pemohonNama;
@@ -194,6 +195,11 @@
                             <span class="badge-status-surat badge-status-surat--menunggu">Menunggu</span>
                         @elseif($statusStr === 'disetujui')
                             <span class="badge-status-surat badge-status-surat--disetujui">Disetujui</span>
+                            @if($s->updated_at)
+                                <div style="font-size: 10.5px; color: #6c757d; margin-top: 4px; line-height: 1.3;">
+                                    {{ $s->updated_at->translatedFormat('d M Y') }}<br>{{ $s->updated_at->format('H:i') }} WIB
+                                </div>
+                            @endif
                         @else
                             <span class="badge-status-surat badge-status-surat--ditolak">Ditolak</span>
                         @endif
@@ -219,7 +225,7 @@
                             </div>
                         @else
                             <div class="surat-row-actions">
-                                <button type="button" class="btn-surat-alasan" onclick="lihatAlasanTolak({{ $s->id }}, {{ Js::from($pemohonNama) }}, {{ Js::from($s->alasan ?? 'Dokumen belum memenuhi syarat.') }})" title="Lihat Catatan Alasan Penolakan">
+                                <button type="button" class="btn-surat-alasan" onclick="lihatAlasanTolak({{ $s->id }}, {{ Js::from($pemohonNama) }}, {{ Js::from($s->alasan ?? 'Dokumen belum memenuhi syarat.') }}, {{ Js::from($waktuTolakStr) }})" title="Lihat Catatan Alasan Penolakan">
                                     <i class='bx bx-info-circle'></i> Detail Alasan
                                 </button>
                             </div>
@@ -370,8 +376,19 @@
             <button type="button" class="surat-modal-close-btn" onclick="tutupModalAlasan()">&times;</button>
         </div>
         <div class="surat-modal-body">
-            <div style="font-size: 12px; font-weight: 600; color: #6c757d; margin-bottom: 2px;">Nama Pemohon:</div>
-            <div id="modal-alasan-pemohon" style="font-size: 15px; font-weight: 700; color: #212529; margin-bottom: 12px;">-</div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 12px; flex-wrap: wrap;">
+                <div>
+                    <div style="font-size: 12px; font-weight: 600; color: #6c757d; margin-bottom: 2px;">Nama Pemohon:</div>
+                    <div id="modal-alasan-pemohon" style="font-size: 15px; font-weight: 700; color: #212529;">-</div>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 12px; font-weight: 600; color: #6c757d; margin-bottom: 2px;">Waktu Penolakan:</div>
+                    <div style="font-size: 13px; font-weight: 600; color: #dc3545; display: inline-flex; align-items: center; gap: 4px;">
+                        <i class='bx bx-time-five'></i>
+                        <span id="modal-alasan-waktu">-</span>
+                    </div>
+                </div>
+            </div>
 
             <div class="surat-alasan-box">
                 <div class="surat-alasan-box__title">Keterangan Pengurus RT:</div>
@@ -574,8 +591,9 @@
     }
 
     // ── Modal Catatan Alasan Penolakan ──
-    function lihatAlasanTolak(id, nama, alasan) {
+    function lihatAlasanTolak(id, nama, alasan, waktuTolak) {
         document.getElementById('modal-alasan-pemohon').textContent = nama;
+        document.getElementById('modal-alasan-waktu').textContent = waktuTolak || '-';
         document.getElementById('modal-alasan-text').textContent = alasan || 'Tidak ada catatan alasan yang dilampirkan.';
         document.getElementById('modal-alasan-tolak').style.display = 'flex';
     }

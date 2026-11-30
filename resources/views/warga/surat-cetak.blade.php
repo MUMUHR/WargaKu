@@ -16,6 +16,8 @@
     @php
         $targetWarga = $surat->wargaTujuan ?? $surat->pemohon;
         $namaWarga = $targetWarga?->nama ?? '-';
+        $pemohonNama = $surat->pemohon?->nama ?? $namaWarga;
+        $nik = $targetWarga?->nik ?? '-';
         $tempatLahir = $targetWarga?->tempat_lahir ?? 'Batam';
         $tglLahir = $targetWarga?->tanggal_lahir ? $targetWarga->tanggal_lahir->translatedFormat('d F Y') : '-';
         $ttl = ($targetWarga?->tempat_lahir ? $targetWarga->tempat_lahir . ', ' : '') . $tglLahir;
@@ -76,30 +78,36 @@
                 </tr>
                 <tr>
                     <td class="ws-surat-num">2.</td>
+                    <td class="ws-surat-lbl">Nomor NIK</td>
+                    <td class="ws-surat-sep">:</td>
+                    <td class="ws-surat-val">{{ $nik }}</td>
+                </tr>
+                <tr>
+                    <td class="ws-surat-num">3.</td>
                     <td class="ws-surat-lbl">Tempat/Tgl Lahir</td>
                     <td class="ws-surat-sep">:</td>
                     <td class="ws-surat-val">{{ $ttl }}</td>
                 </tr>
                 <tr>
-                    <td class="ws-surat-num">3.</td>
+                    <td class="ws-surat-num">4.</td>
                     <td class="ws-surat-lbl">Jenis Kelamin</td>
                     <td class="ws-surat-sep">:</td>
                     <td class="ws-surat-val">{{ $jk }}</td>
                 </tr>
                 <tr>
-                    <td class="ws-surat-num">4.</td>
+                    <td class="ws-surat-num">5.</td>
                     <td class="ws-surat-lbl">Agama</td>
                     <td class="ws-surat-sep">:</td>
                     <td class="ws-surat-val">{{ $agama }}</td>
                 </tr>
                 <tr>
-                    <td class="ws-surat-num">5.</td>
+                    <td class="ws-surat-num">6.</td>
                     <td class="ws-surat-lbl">Alamat Domisili</td>
                     <td class="ws-surat-sep">:</td>
                     <td class="ws-surat-val">{{ $alamat }}</td>
                 </tr>
                 <tr>
-                    <td class="ws-surat-num">6.</td>
+                    <td class="ws-surat-num">7.</td>
                     <td class="ws-surat-lbl">Keperluan</td>
                     <td class="ws-surat-sep">:</td>
                     <td class="ws-surat-val">
@@ -119,7 +127,7 @@
                 <p style="margin: 0;">&nbsp;</p>
                 <p style="margin: 0; font-weight: bold;">Pemohon,</p>
                 <div class="ws-ttd-space"></div>
-                <span class="ws-ttd-nama">{{ $namaWarga }}</span>
+                <span class="ws-ttd-nama">{{ $pemohonNama }}</span>
             </div>
 
             <div class="ws-ttd-box">

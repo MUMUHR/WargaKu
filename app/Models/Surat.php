@@ -81,9 +81,8 @@ class Surat extends Model
         ];
         $bulanRomawi = $bulanRomawiList[$bulan] ?? 'I';
 
-        // Hitung atau cari nomor urut tertinggi pada tahun kalender yang bersangkutan
-        $suratTahunIni = self::whereYear('created_at', $tahun)
-            ->whereNotNull('nomor_surat')
+        // Cari nomor urut tertinggi berdasarkan tahun penerbitan pada nomor surat (BR-05)
+        $suratTahunIni = self::where('nomor_surat', 'like', "%/{$tahun}")
             ->pluck('nomor_surat');
 
         $maxUrutan = 0;

@@ -235,7 +235,7 @@
                                     @if($statusStr === 'menunggu')
                                         <div style="display: flex; align-items: center; justify-content: flex-start; gap: 8px;">
                                             <button type="button" class="ws-btn-preview-outline" 
-                                                onclick="bukaPreviewDraftCustom('{{ addslashes($namaTarget) }}', '{{ addslashes($ttlTarget) }}', '{{ addslashes($jkTarget) }}', '{{ addslashes($agamaTarget) }}', '{{ addslashes($alamatTarget) }}', '{{ addslashes($keperluanTarget) }}')">
+                                                onclick="bukaPreviewDraftCustom({{ Js::from($namaTarget) }}, {{ Js::from($ttlTarget) }}, {{ Js::from($jkTarget) }}, {{ Js::from($agamaTarget) }}, {{ Js::from($alamatTarget) }}, {{ Js::from($keperluanTarget) }})">
                                                 <i class='bx bx-show'></i>
                                                 <span>Preview</span>
                                             </button>
@@ -253,7 +253,7 @@
                                         </div>
                                     @elseif($statusStr === 'ditolak')
                                         <div style="display: flex; align-items: center; justify-content: flex-start;">
-                                            <button type="button" class="ws-btn-alasan-outline" onclick="bukaAlasanPenolakan('{{ addslashes($surat->alasan ?? 'Berkas permohonan belum memenuhi syarat administratif RT.') }}')">
+                                            <button type="button" class="ws-btn-alasan-outline" onclick="bukaAlasanPenolakan({{ Js::from($surat->alasan ?? 'Berkas permohonan belum memenuhi syarat administratif RT.') }})">
                                                 <i class='bx bx-error-circle'></i>
                                                 <span>Lihat Alasan</span>
                                             </button>

@@ -204,10 +204,10 @@
                                 <a href="{{ route('admin.surat.preview', $s->id) }}" class="btn-surat-preview-draft" title="Pratinjau Draf Surat">
                                     <i class='bx bx-show'></i> Preview
                                 </a>
-                                <button type="button" class="btn-surat-setujui" onclick="bukaModalSetujui({{ $s->id }}, '{{ addslashes($pemohonNama) }}', '{{ addslashes($tujuanNama) }}', '{{ $rekomendasiNomorSurat ?? '' }}')" title="Setujui dan Terbitkan Nomor">
+                                <button type="button" class="btn-surat-setujui" onclick="bukaModalSetujui({{ $s->id }}, {{ Js::from($pemohonNama) }}, {{ Js::from($tujuanNama) }}, {{ Js::from($rekomendasiNomorSurat ?? '') }})" title="Setujui dan Terbitkan Nomor">
                                     <i class='bx bx-check'></i> Setujui
                                 </button>
-                                <button type="button" class="btn-surat-tolak" onclick="bukaModalTolak({{ $s->id }}, '{{ addslashes($pemohonNama) }}', '{{ addslashes($tujuanNama) }}')" title="Tolak Permohonan">
+                                <button type="button" class="btn-surat-tolak" onclick="bukaModalTolak({{ $s->id }}, {{ Js::from($pemohonNama) }}, {{ Js::from($tujuanNama) }})" title="Tolak Permohonan">
                                     <i class='bx bx-x'></i> Tolak
                                 </button>
                             </div>
@@ -219,7 +219,7 @@
                             </div>
                         @else
                             <div class="surat-row-actions">
-                                <button type="button" class="btn-surat-alasan" onclick="lihatAlasanTolak({{ $s->id }}, '{{ addslashes($pemohonNama) }}', '{{ addslashes($s->alasan ?? 'Dokumen belum memenuhi syarat.') }}')" title="Lihat Catatan Alasan Penolakan">
+                                <button type="button" class="btn-surat-alasan" onclick="lihatAlasanTolak({{ $s->id }}, {{ Js::from($pemohonNama) }}, {{ Js::from($s->alasan ?? 'Dokumen belum memenuhi syarat.') }})" title="Lihat Catatan Alasan Penolakan">
                                     <i class='bx bx-info-circle'></i> Detail Alasan
                                 </button>
                             </div>

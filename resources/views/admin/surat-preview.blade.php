@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pratinjau Surat Pengantar RT - WargaKu</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/logo_wargaku.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('Logo_WargaKu.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -391,7 +391,7 @@
 
     $alamat = $surat->wargaTujuan?->alamat ?? ($surat->pemohon?->alamat ?? 'RT 04');
     $keperluan = $surat->keperluan;
-    $rawCreatedAt = $surat->created_at;
+    $rawCreatedAt = $isDisetujui ? ($surat->updated_at ?? $surat->created_at) : $surat->created_at;
     $tglSurat = $rawCreatedAt
         ? (\Illuminate\Support\Carbon::parse($rawCreatedAt)->translatedFormat('d F Y'))
         : now()->translatedFormat('d F Y');

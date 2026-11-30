@@ -27,10 +27,7 @@ class SuratController extends Controller
             : collect();
 
         // Kumpulkan ID seluruh anggota keluarga (termasuk yang sudah meninggal) agar riwayat surat keluarga tetap muncul
-        $keluargaWargaIds = $keluarga ? $keluarga->wargas()->pluck('id')->toArray() : [];
-        if (empty($keluargaWargaIds) && $kepala) {
-            $keluargaWargaIds = [$kepala->id];
-        }
+        $keluargaWargaIds = $this->ambilDaftarIdKeluarga($user);
 
         // Ambil seluruh pengajuan surat yang terkait dengan keluarga ini
         $allSurats = Surat::with(['pemohon', 'wargaTujuan'])
@@ -113,7 +110,7 @@ class SuratController extends Controller
         $targetWarga = Warga::findOrFail($request->input('warga_tujuan_id'));
 
         // Keamanan: pastikan warga tujuan berada dalam KK yang sama dan berstatus hidup (BR-10 & BR-13)
-        if ($keluarga && $targetWarga->keluarga_id !== $keluarga->id) {
+        if (! $keluarga || $targetWarga->keluarga_id !== $keluarga->id) {
             return back()->with('error', 'Anda hanya dapat mengajukan permohonan surat untuk anggota dalam Kartu Keluarga Anda.')->withInput();
         }
 
@@ -142,14 +139,7 @@ class SuratController extends Controller
     public function batalkan(Request $request, int $id)
     {
         $surat = Surat::findOrFail($id);
-
-        $user = auth()->user();
-        $kepala = $user->wargaPemilik 
-            ?? $user->wargas()->where('status_warga', 'hidup')->where('status_hubungan', 'kepala_keluarga')->first() 
-            ?? $user->wargas()->where('status_warga', 'hidup')->first()
-            ?? $user->wargas()->first();
-        $keluarga = $kepala?->keluarga ?? $user->wargas()->first()?->keluarga;
-        $keluargaWargaIds = $keluarga ? $keluarga->wargas()->pluck('id')->toArray() : [$kepala?->id];
+        $keluargaWargaIds = $this->ambilDaftarIdKeluarga(auth()->user());
 
         // Keamanan: verifikasi kepemilikan surat
         if (!in_array($surat->pemohon_id, $keluargaWargaIds) && !in_array($surat->warga_tujuan_id, $keluargaWargaIds)) {
@@ -173,14 +163,7 @@ class SuratController extends Controller
     public function cetak(int $id)
     {
         $surat = Surat::with(['pemohon', 'wargaTujuan'])->findOrFail($id);
-
-        $user = auth()->user();
-        $kepala = $user->wargaPemilik 
-            ?? $user->wargas()->where('status_warga', 'hidup')->where('status_hubungan', 'kepala_keluarga')->first() 
-            ?? $user->wargas()->where('status_warga', 'hidup')->first()
-            ?? $user->wargas()->first();
-        $keluarga = $kepala?->keluarga ?? $user->wargas()->first()?->keluarga;
-        $keluargaWargaIds = $keluarga ? $keluarga->wargas()->pluck('id')->toArray() : [$kepala?->id];
+        $keluargaWargaIds = $this->ambilDaftarIdKeluarga(auth()->user());
 
         // Keamanan: verifikasi hak akses dokumen surat
         if (!in_array($surat->pemohon_id, $keluargaWargaIds) && !in_array($surat->warga_tujuan_id, $keluargaWargaIds)) {
@@ -193,5 +176,19 @@ class SuratController extends Controller
         }
 
         return view('warga.surat-cetak', compact('surat'));
+    }
+
+    /**
+     * Mengambil daftar ID seluruh anggota dalam Kartu Keluarga milik user aktif.
+     */
+    private function ambilDaftarIdKeluarga($user): array
+    {
+        $keluarga = $user->ambilKeluarga();
+        if ($keluarga) {
+            return $keluarga->wargas()->pluck('id')->all();
+        }
+
+        $kepala = $user->ambilKepalaKeluarga();
+        return $kepala ? [$kepala->id] : [];
     }
 }

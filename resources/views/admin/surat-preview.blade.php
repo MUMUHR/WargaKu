@@ -562,7 +562,7 @@
                         </div>
                     @endif
                 </div>
-                <div class="doc-sig-name">Supriyadi</div>
+                <div class="doc-sig-name">Supardianto</div>
             </div>
         </div>
     </div>

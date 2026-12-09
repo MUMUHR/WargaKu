@@ -48,7 +48,16 @@
                         <div class="wf-kk-summary">
                             <div class="wf-kk-item">
                                 <span class="wf-kk-label">NOMOR KARTU KELUARGA</span>
-                                <span class="wf-kk-value-nkk">{{ $keluarga?->no_kk ?? '-' }}</span>
+                                @if($keluarga?->no_kk)
+                                    <div class="wf-kk-nkk-wrap">
+                                        <span class="wf-kk-value-nkk" id="text-nkk-tambah" data-nokk="{{ $keluarga->no_kk }}" data-visible="false">••••••••••••••••</span>
+                                        <button type="button" class="wf-kk-eye-btn" id="btn-toggle-nkk-tambah" onclick="toggleNoKKTambah()" title="Tampilkan Nomor KK" aria-label="Tampilkan atau sembunyikan Nomor KK">
+                                            <i class='bx bx-show'></i>
+                                        </button>
+                                    </div>
+                                @else
+                                    <span class="wf-kk-value-nkk">-</span>
+                                @endif
                             </div>
                             <div class="wf-kk-item">
                                 <span class="wf-kk-label">KEPALA KELUARGA AKTIF</span>
@@ -308,10 +317,12 @@
                                 <li><strong>Anak Baru Lahir:</strong> Akta Kelahiran atau Surat Keterangan Lahir dari Bidan/RS.</li>
                                 <li><strong>Suami / Istri:</strong> Buku Nikah atau Akta Perkawinan resmi.</li>
                                 <li><strong>Warga Dewasa (17+ tahun):</strong> Foto / Scan e-KTP asli.</li>
+                                <li><strong>KK (Kartu Keluarga):</strong> Harus yang terbaru.</li>
                             </ul>
                         </div>
 
-                    </div>
+                    </div>.
+
                 </div>
 
                 {{-- CARD 4: Verifikasi & Eksekusi Pengajuan --}}
@@ -552,5 +563,24 @@ document.addEventListener('DOMContentLoaded', function () {
         form.submit();
     });
 });
+
+function toggleNoKKTambah() {
+    const textEl = document.getElementById('text-nkk-tambah');
+    const btnEl = document.getElementById('btn-toggle-nkk-tambah');
+    if (!textEl || !btnEl) return;
+
+    const isVisible = textEl.dataset.visible === 'true';
+    if (isVisible) {
+        textEl.textContent = '••••••••••••••••';
+        textEl.dataset.visible = 'false';
+        btnEl.innerHTML = "<i class='bx bx-show'></i>";
+        btnEl.title = 'Tampilkan Nomor KK';
+    } else {
+        textEl.textContent = textEl.dataset.nokk;
+        textEl.dataset.visible = 'true';
+        btnEl.innerHTML = "<i class='bx bx-hide'></i>";
+        btnEl.title = 'Sembunyikan Nomor KK';
+    }
+}
 </script>
 @endpush

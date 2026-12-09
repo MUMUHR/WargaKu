@@ -49,6 +49,7 @@
 }
 
 .admin-sidebar__logo {
+    border-radius: 50px;
     width: 36px;
     height: 36px;
     object-fit: contain;

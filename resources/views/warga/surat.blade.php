@@ -624,7 +624,7 @@
                             </div>
                             <img id="prev-ttd-rt-img" src="{{ asset('tanda_tangan_rt.png') }}" alt="Tanda Tangan RT" style="display: none; max-height: 58px; max-width: 130px; object-fit: contain;">
                         </div>
-                        <span style="font-weight: bold; text-decoration: underline; display: inline-block; font-size: 13.5px;">Supriyadi</span>
+                        <span style="font-weight: bold; text-decoration: underline; display: inline-block; font-size: 13.5px;">Supardianto</span>
                     </div>
                 </div>
             </div>

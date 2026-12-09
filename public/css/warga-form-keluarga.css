@@ -162,11 +162,38 @@
     margin-bottom: 4px;
 }
 
+.wf-kk-nkk-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .wf-kk-value-nkk {
-    font-size: 19px;
+    font-size: 15px;
     font-weight: 800;
     color: #007bff;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
+}
+
+.wf-kk-eye-btn {
+    background: none;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    padding: 3px 6px;
+    cursor: pointer;
+    color: #6c757d;
+    font-size: 13.5px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+}
+
+.wf-kk-eye-btn:hover {
+    color: #007bff;
+    border-color: #007bff;
+    background-color: #f0f7ff;
 }
 
 .wf-kk-value-head {

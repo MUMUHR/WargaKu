@@ -431,6 +431,7 @@
                                     </li>
                                     <li><strong>Pindah KK / Meninggal:</strong> Surat Keterangan Pindah / Surat Kematian.
                                     </li>
+                                    <li><strong>KK (Kartu Keluarga):</strong> Harus yang terbaru.</li>
                                 </ul>
                             </div>
 

@@ -78,7 +78,7 @@
 <div class="warga-stats-grid" id="stats-detail" style="margin-bottom: 22px;">
     <div class="warga-stat-box warga-stat-box--blue">
         <div class="warga-stat-box__label">NOMOR KARTU KELUARGA</div>
-        <div class="warga-stat-box__val" style="font-size:22px;margin-top:6px;">{{ $keluarga->no_kk }}</div>
+        <div class="warga-stat-box__val" style="font-size:12px;margin-top:6px;">{{ $keluarga->no_kk }}</div>
         <i class='bx bx-id-card warga-stat-box__icon'></i>
     </div>
     <div class="warga-stat-box warga-stat-box--green">

@@ -61,11 +61,16 @@
         <div class="kk-info-item">
             <div class="kk-info-item__label">NOMOR KARTU KELUARGA</div>
             <div class="kk-info-item__value">
-                {{ $keluarga?->no_kk ?? '-' }}
                 @if($keluarga?->no_kk)
-                <button type="button" class="kk-copy-btn" onclick="copyNoKK('{{ $keluarga->no_kk }}')" title="Salin Nomor KK" id="btn-copy-nkk">
-                    <i class='bx bx-copy'></i>
-                </button>
+                    <span id="text-nkk" data-nokk="{{ $keluarga->no_kk }}" data-visible="false">••••••••••••••••</span>
+                    <button type="button" class="kk-copy-btn" onclick="toggleNoKK()" title="Tampilkan Nomor KK" id="btn-toggle-nkk" aria-label="Tampilkan atau sembunyikan Nomor KK">
+                        <i class='bx bx-show'></i>
+                    </button>
+                    <button type="button" class="kk-copy-btn" onclick="copyNoKK('{{ $keluarga->no_kk }}')" title="Salin Nomor KK" id="btn-copy-nkk" aria-label="Salin Nomor KK">
+                        <i class='bx bx-copy'></i>
+                    </button>
+                @else
+                    -
                 @endif
             </div>
         </div>
@@ -902,6 +907,25 @@ function renderRiwayatPagination() {
 function filterRiwayat() {
     currentRiwayatPage = 1;
     renderRiwayatPagination();
+}
+
+function toggleNoKK() {
+    var textEl = document.getElementById('text-nkk');
+    var btnEl = document.getElementById('btn-toggle-nkk');
+    if (!textEl || !btnEl) return;
+
+    var isVisible = textEl.dataset.visible === 'true';
+    if (isVisible) {
+        textEl.textContent = '••••••••••••••••';
+        textEl.dataset.visible = 'false';
+        btnEl.innerHTML = "<i class='bx bx-show'></i>";
+        btnEl.title = 'Tampilkan Nomor KK';
+    } else {
+        textEl.textContent = textEl.dataset.nokk;
+        textEl.dataset.visible = 'true';
+        btnEl.innerHTML = "<i class='bx bx-hide'></i>";
+        btnEl.title = 'Sembunyikan Nomor KK';
+    }
 }
 
 function copyNoKK(noKk) {

@@ -136,7 +136,7 @@
                 <div class="ws-ttd-space">
                     <img src="{{ asset('tanda_tangan_rt.png') }}" alt="Tanda Tangan Ketua RT 04" class="ws-ttd-img-rt">
                 </div>
-                <span class="ws-ttd-nama">Supriyadi</span>
+                <span class="ws-ttd-nama">Supardianto</span>
             </div>
         </div>
 

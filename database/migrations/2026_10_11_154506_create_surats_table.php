@@ -12,17 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('surats', function (Blueprint $table) {
-            $table->id();
-            
-            $table->foreignId('pemohon_id')
-                ->nullable()
-                ->constrained('wargas')
-                ->nullOnDelete();
+            $table->increments('id');
 
-            $table->foreignId('warga_tujuan_id')
-                ->nullable()
-                ->constrained('wargas')
-                ->nullOnDelete();
+            $table->unsignedInteger('pemohon_id')->nullable();
+            $table->foreign('pemohon_id')->references('id')->on('wargas')->nullOnDelete();
+
+            $table->unsignedInteger('warga_tujuan_id')->nullable();
+            $table->foreign('warga_tujuan_id')->references('id')->on('wargas')->nullOnDelete();
 
             $table->text('keperluan');
 

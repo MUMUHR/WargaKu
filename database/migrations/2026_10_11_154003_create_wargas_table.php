@@ -12,15 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('wargas', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')
-                ->nullable()
-                ->constrained('users')
-                ->nullOnDelete();
+            $table->increments('id');
+            $table->unsignedInteger('user_id')->nullable();
+            $table->foreign('user_id')->references('id')->on('users')->nullOnDelete();
 
-            $table->foreignId('keluarga_id')
-                ->constrained('keluargas')
-                ->cascadeOnDelete();
+            $table->unsignedInteger('keluarga_id');
+            $table->foreign('keluarga_id')->references('id')->on('keluargas')->cascadeOnDelete();
 
             $table->string('nik', 16)->unique();
             $table->string('nama', 100);

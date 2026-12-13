@@ -12,8 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('iurans', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('keluarga_id')->constrained('keluargas')->cascadeOnDelete();
+            $table->increments('id');
+            $table->unsignedInteger('keluarga_id');
+            $table->foreign('keluarga_id')->references('id')->on('keluargas')->cascadeOnDelete();
             $table->decimal('nominal', 10, 2)->default(50000.00);
             $table->text('catatan')->nullable();
             $table->unsignedTinyInteger('bulan');

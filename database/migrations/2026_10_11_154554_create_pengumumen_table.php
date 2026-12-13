@@ -12,12 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('pengumumen', function (Blueprint $table) {
-            $table->id();
+            $table->increments('id');
             $table->string('judul', 150);
             $table->text('isi');
             $table->string('gambar', 255)->nullable();
             $table->enum('status_publikasi', ['draft', 'publish'])->default('draft');
-            $table->foreignId('admin_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->unsignedInteger('admin_id')->nullable();
+            $table->foreign('admin_id')->references('id')->on('users')->nullOnDelete();
             $table->timestamps();
         });
     }

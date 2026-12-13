@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('keluargas', function (Blueprint $table) {
-            $table->id();
+            $table->increments('id');
             $table->string('no_kk', 16)->unique();
             $table->enum('status_ekonomi', ['mampu', 'kurang_mampu'])->default('mampu');
             $table->enum('status_tinggal', ['tetap', 'kontrak', 'kos', 'menumpang'])->default('tetap');

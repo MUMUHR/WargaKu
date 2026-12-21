@@ -10,31 +10,24 @@ use Illuminate\Http\Request;
 
 class IuranController extends Controller
 {
-    /**
-     * Menampilkan halaman monitoring 12 card iuran bulanan warga (Layar 2.2.26 / UC-05 / BR-06)
-     */
+    // Tampilkan halaman status iuran 12 bulan milik keluarga warga yang lagi login
     public function index(Request $request, IuranService $iuranService)
     {
         $user = auth()->user();
 
-        // 1. Ambil data keluarga & kepala keluarga secara efisien
         $keluarga = $user->ambilKeluarga();
         $kepala   = $user->ambilKepalaKeluarga();
 
-        // Waktu acuan periode berjalan (Asia/Jakarta sesuai BR-06)
         $now = Carbon::now('Asia/Jakarta');
         $tahunBerjalan = $now->year;
         $bulanBerjalan = $now->month;
 
-        // Tahun yang dipilih warga pada filter (default: tahun berjalan)
         $tahunDipilih = (int) $request->input('tahun', $tahunBerjalan);
 
-        // Pastikan lazy generation 12 bulan hanya berjalan untuk tahun berjalan (BR-06)
         if ($keluarga) {
             $iuranService->generateLazyIuranKeluarga($keluarga, $tahunBerjalan);
         }
 
-        // Ambil daftar tahun yang tersedia untuk filter dropdown
         $daftarTahun = $keluarga 
             ? Iuran::where('keluarga_id', $keluarga->id)->distinct()->pluck('tahun')->toArray()
             : [];
@@ -43,16 +36,13 @@ class IuranController extends Controller
         }
         rsort($daftarTahun);
 
-        // Susun 12 card bulan via IuranService (BR-06)
         $cards12Bulan = $keluarga
             ? $iuranService->formatCards12Bulan($keluarga, $tahunDipilih, $tahunBerjalan, $bulanBerjalan)
             : [];
 
-        // Tarif Iuran Acuan RT & Catatan Rincian Dana dari Admin RT via IuranService
         $tarifStandar      = $iuranService->ambilNominalStandar();
         $catatanTarifAdmin = $iuranService->ambilCatatanTarifAdmin();
 
-        // Data Ringkasan Banner Atas: Status Bulan Berjalan
         $iuranBulanBerjalan = $keluarga 
             ? $keluarga->iurans()
                 ->where('tahun', $tahunBerjalan)

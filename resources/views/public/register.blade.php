@@ -128,7 +128,7 @@
                                 <option value="" disabled {{ old('status_tempat_tinggal') ? '' : 'selected' }}>-- Pilih Status Tempat Tinggal --</option>
                                 <option value="tetap" {{ old('status_tempat_tinggal') === 'tetap' ? 'selected' : '' }}>Tetap</option>
                                 <option value="kontrak" {{ old('status_tempat_tinggal') === 'kontrak' ? 'selected' : '' }}>Kontrak / Sewa</option>
-                                <option value="kost" {{ old('status_tempat_tinggal') === 'kost' ? 'selected' : '' }}>Kost</option>
+                                <option value="kos" {{ old('status_tempat_tinggal') === 'kos' ? 'selected' : '' }}>kos</option>
                             </select>
                         </div>
                     </div>

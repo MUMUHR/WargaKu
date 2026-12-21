@@ -42,7 +42,7 @@ class RegisteredUserController extends Controller
         $request->validate([
             // Data Kartu Keluarga
             'no_kk'                 => ['required', 'string', 'size:16'],
-            'status_tempat_tinggal' => ['required', 'in:tetap,kontrak,kost,menumpang'],
+            'status_tempat_tinggal' => ['required', 'in:tetap,kontrak,kos,menumpang'],
 
             // Identitas Pendaftar
             'nik'                   => ['required', 'string', 'size:16'],

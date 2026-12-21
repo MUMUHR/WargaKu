@@ -6,14 +6,9 @@ use App\Models\Iuran;
 use App\Models\Keluarga;
 use Carbon\Carbon;
 
-/**
- * Service Layer untuk Mengelola Seluruh Logika Bisnis Iuran Warga (BR-06)
- */
+// Logika utama buat ngurus semua proses iuran warga
 class IuranService
 {
-    /**
-     * Nama-nama bulan kalender dalam bahasa Indonesia
-     */
     public const DAFTAR_BULAN = [
         1 => 'Januari', 
         2 => 'Februari', 
@@ -29,16 +24,9 @@ class IuranService
         12 => 'Desember',
     ];
 
-    /**
-     * BR-06: Menentukan sumber besaran nominal standar terkini sesuai aturan 3 prioritas:
-     * 1. Baris terbaru di database berstatus 'belum_lunas' (tahun & bulan terbesar)
-     * 2. Baris terbaru di database dengan status apa pun
-     * 3. Konfigurasi config/wargaku.php (default Rp 75.000)
-     */
+    // Ambil harga/tarif iuran terbaru yang lagi berlaku (default Rp 75.000 kalau belum ada)
     public function ambilNominalStandar(): float
     {
-        // Cari baris iuran terbaru di database dengan aturan prioritas BR-06:
-        // Utamakan yang 'belum_lunas', lalu tahun & bulan terbesar.
         $nominal = Iuran::orderByRaw("CASE WHEN status = 'belum_lunas' THEN 1 ELSE 0 END DESC")
             ->orderByDesc('tahun')
             ->orderByDesc('bulan')
@@ -48,9 +36,7 @@ class IuranService
         return (float) ($nominal ?? config('wargaku.nominal_iuran_awal', 75000));
     }
 
-    /**
-     * Mengambil catatan/keterangan tarif pembukuan terkini yang dibuat oleh Admin RT
-     */
+    // Ambil catatan keterangan iuran terbaru yang ditulis admin
     public function ambilCatatanTarifAdmin(): string
     {
         $catatan = Iuran::whereNotNull('catatan')
@@ -64,12 +50,7 @@ class IuranService
         return $catatan ?? 'Iuran operasional kebersihan sampah, keamanan pos ronda 24 jam, & kas sosial RT 04.';
     }
 
-    /**
-     * Menghitung bulan awal tagih untuk suatu keluarga pada tahun tertentu (BR-06)
-     * - Jika tahun yang diminta < tahun KK terdaftar: return 13 (seluruh bulan 1-12 N/A)
-     * - Jika tahun yang diminta > tahun KK terdaftar: return 1 (Januari)
-     * - Jika tahun yang diminta == tahun KK terdaftar: return bulan saat KK dibuat
-     */
+    // Cek mulai bulan berapa KK ini wajib bayar di tahun tertentu (13 artinya belum terdaftar)
     public function hitungBulanAwalTagih(Keluarga $keluarga, int $tahun): int
     {
         if (!$keluarga->created_at) {
@@ -81,15 +62,13 @@ class IuranService
         $createdMonth = $waktuDaftar->month;
 
         if ($tahun < $createdYear) {
-            return 13; // Tahun sebelum KK terdaftar: seluruh bulan 1-12 otomatis N/A
+            return 13;
         }
 
         return ($tahun > $createdYear) ? 1 : $createdMonth;
     }
 
-    /**
-     * BR-06: Lazy generation 12 bulan untuk satu keluarga aktif
-     */
+    // Otomatis bikin tagihan bulanan yang belum ada buat 1 KK yang masih aktif
     public function generateLazyIuranKeluarga(Keluarga $keluarga, int $tahun): void
     {
         if (!$keluarga->wargas()->where('status_warga', 'hidup')->exists()) {
@@ -98,10 +77,9 @@ class IuranService
 
         $bulanAwal = $this->hitungBulanAwalTagih($keluarga, $tahun);
         if ($bulanAwal > 12) {
-            return; // Tahun sebelum KK terdaftar: tidak ada tagihan
+            return;
         }
 
-        // Ambil daftar bulan yang sudah tercatat di database untuk keluarga ini
         $existingBulan = Iuran::where('keluarga_id', $keluarga->id)
             ->where('tahun', $tahun)
             ->pluck('bulan')
@@ -115,10 +93,9 @@ class IuranService
 
         for ($b = $bulanAwal; $b <= 12; $b++) {
             if (isset($existingBulan[$b])) {
-                continue; // Lewati jika baris bulan ini sudah ada
+                continue;
             }
 
-            // Lazy fetch: nominal & catatan hanya dicari jika memang ada baris baru
             $nominalDefault ??= $this->ambilNominalStandar();
             $catatanDefault ??= $this->ambilCatatanTarifAdmin();
 
@@ -140,12 +117,9 @@ class IuranService
         }
     }
 
-    /**
-     * BR-06: Lazy generation 12 bulan untuk seluruh KK aktif di RT 04
-     */
+    // Otomatis bikin tagihan bulanan yang belum ada buat semua KK aktif sekaligus
     public function generateLazyIuranSemuaKeluargaAktif(int $tahun): void
     {
-        // 1. Ambil hanya ID & created_at untuk KK aktif (hemat memori)
         $keluargasAktif = Keluarga::select('id', 'created_at')
             ->whereHas('wargas', function ($q) {
                 $q->where('status_warga', 'hidup');
@@ -155,7 +129,6 @@ class IuranService
             return;
         }
 
-        // 2. Ambil peta bulan yang sudah ada di database untuk tahun ini (1 query cepat berbasis indeks)
         $existingBulanPerKeluarga = Iuran::where('tahun', $tahun)
             ->select('keluarga_id', 'bulan')
             ->get()
@@ -167,7 +140,6 @@ class IuranService
         $now            = now('Asia/Jakarta');
         $dataBaru       = [];
 
-        // 3. Hanya siapkan baris yang benar-benar belum ada di database
         foreach ($keluargasAktif as $keluarga) {
             $bulanAwal = $this->hitungBulanAwalTagih($keluarga, $tahun);
             if ($bulanAwal > 12) {
@@ -178,7 +150,7 @@ class IuranService
 
             for ($b = $bulanAwal; $b <= 12; $b++) {
                 if (isset($bulanAda[$b])) {
-                    continue; // Lewati jika sudah ada di database
+                    continue;
                 }
 
                 $nominalDefault ??= $this->ambilNominalStandar();
@@ -198,7 +170,6 @@ class IuranService
             }
         }
 
-        // 4. Batch insert aman dengan chunking (mencegah overflow SQL variables)
         if (!empty($dataBaru)) {
             foreach (array_chunk($dataBaru, 100) as $chunk) {
                 Iuran::insertOrIgnore($chunk);
@@ -206,9 +177,7 @@ class IuranService
         }
     }
 
-    /**
-     * Membentuk struktur data 12 card bulan (Januari s.d. Desember) untuk Warga (Layar 2.2.26 / BR-06)
-     */
+    // Siapkan data 12 kotak bulan (Jan-Des) beserta status lunas/belum/menunggak buat halaman warga
     public function formatCards12Bulan(Keluarga $keluarga, int $tahunDipilih, int $tahunBerjalan, int $bulanBerjalan): array
     {
         $iuranRecords = Iuran::where('keluarga_id', $keluarga->id)
@@ -292,9 +261,7 @@ class IuranService
         return $cards12Bulan;
     }
 
-    /**
-     * Mencatat pelunasan satu baris iuran oleh Admin RT (BR-06 / Layar 2.2.18)
-     */
+    // Simpan perubahan status 1 tagihan iuran jadi lunas ke database
     public function catatPelunasan(Iuran $iuran, ?string $tanggalBayar = null, ?float $nominal = null, ?string $catatan = null): Iuran
     {
         $waktuBayar = !empty($tanggalBayar)
@@ -319,9 +286,7 @@ class IuranService
         return $iuran;
     }
 
-    /**
-     * Memperbarui standar iuran bulanan RT mulai bulan berjalan s.d. Desember (BR-06 / Layar 2.2.17)
-     */
+    // Ubah nominal & catatan tagihan yang belum lunas mulai bulan ini sampai Desember
     public function aturStandarIuran(float $nominalBaru, ?string $catatanBaru, int $tahunBerjalan, int $bulanBerjalan): int
     {
         $updateData = [
@@ -338,9 +303,7 @@ class IuranService
             ->update($updateData);
     }
 
-    /**
-     * Menghitung statistik ringkasan kas untuk panel Admin RT menggunakan Eloquent murni
-     */
+    // Hitung 4 angka ringkasan kas (total masuk, KK lunas, belum lunas, dan total tunggakan) buat admin
     public function hitungStatistikAdmin(int $tahunBerjalan, int $bulanBerjalan): array
     {
         return [

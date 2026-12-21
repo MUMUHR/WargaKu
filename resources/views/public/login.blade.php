@@ -146,6 +146,18 @@
                     @enderror
                 </div>
 
+                <div class="auth-remember">
+                    <label for="remember" class="auth-remember__label">
+                        <input type="checkbox"
+                               name="remember"
+                               id="remember"
+                               class="auth-remember__checkbox"
+                               value="1"
+                               {{ old('remember') ? 'checked' : '' }}>
+                        <span>Ingat saya</span>
+                    </label>
+                </div>
+
                 {{-- Tombol Submit --}}
                 <button type="submit" class="btn--auth-submit">
                     <span>Masuk Aplikasi</span>

@@ -234,6 +234,27 @@
   font-weight: var(--font-weight-semibold);
 }
 
+.auth-remember {
+  display: flex;
+  align-items: center;
+  margin-top: 2px;
+}
+.auth-remember__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-sm);
+  color: #374151;
+  cursor: pointer;
+  user-select: none;
+}
+.auth-remember__checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: #23272f;
+  cursor: pointer;
+}
+
 /* Tombol Masuk Aplikasi */
 .btn--auth-submit {
   display: inline-flex;

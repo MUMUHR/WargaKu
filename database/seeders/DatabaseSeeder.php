@@ -348,7 +348,6 @@ class DatabaseSeeder extends Seeder
             'isi'              => "Kegiatan gotong royong membersihkan saluran air, selokan, dan pencegahan sarang nyamuk jelang musim penghujan di seluruh gang RT 04.\n\nSeluruh warga diharapkan hadir pada hari Minggu pukul 07.00 WIB berkumpul di Balai Pertemuan RT 04. Harap membawa peralatan kebersihan masing-masing seperti sapu lidi, cangkul, dan kantong sampah.",
             'gambar'           => 'images/pengumuman/kerjabakti.jpg',
             'status_publikasi' => StatusPublikasi::PUBLISH,
-            'admin_id'         => $adminUser->id,
             'created_at'       => now()->subDays(2),
         ]);
 
@@ -357,7 +356,6 @@ class DatabaseSeeder extends Seeder
             'isi'              => "Penyemprotan disinfeksi dan pengasapan fogging DBD terjadwal dari Puskesmas setempat.\n\nPelaksanaan: Sabtu, pukul 08.30 WIB.\nMohon warga membuka ventilasi, menutup makanan/minuman, serta mengamankan hewan peliharaan masing-masing.",
             'gambar'           => 'images/pengumuman/fogging.jpg',
             'status_publikasi' => StatusPublikasi::PUBLISH,
-            'admin_id'         => $adminUser->id,
             'created_at'       => now()->subDays(5),
         ]);
 
@@ -366,7 +364,6 @@ class DatabaseSeeder extends Seeder
             'isi'              => "Draf rencana pengadaan dan penggantian lampu penerangan jalan gang yang mati di Gang Melati dan Mawar. Akan dibahas lebih lanjut pada musyawarah pengurus RT akhir bulan ini.",
             'gambar'           => null,
             'status_publikasi' => StatusPublikasi::DRAFT,
-            'admin_id'         => $adminUser->id,
             'created_at'       => now()->subDay(),
         ]);
 

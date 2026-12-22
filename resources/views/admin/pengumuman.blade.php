@@ -133,7 +133,6 @@
                     $createdAt = $p->created_at ?? $p['created_at'];
                     $statusObj = $p->status_publikasi ?? $p['status_publikasi'];
                     $statusVal = is_object($statusObj) ? $statusObj->value : $statusObj;
-                    $penulis = isset($p->admin) ? ($p->admin->username ?? 'Admin RT') : 'Admin RT';
                 @endphp
                 <tr data-index="{{ $i + 1 }}">
                     <td style="text-align: center; font-weight: 500; color: #495057;">{{ $i + 1 }}</td>
@@ -161,7 +160,7 @@
                     <td>
                         <div style="display:flex;align-items:center;gap:5px;font-size:12.5px;color:#495057;font-weight:500;">
                             <i class='bx bx-user' style="color:#6c757d;font-size:14px;"></i>
-                            {{ $penulis }}
+                           Admin RT
                         </div>
                     </td>
                     <td>

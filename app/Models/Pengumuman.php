@@ -8,24 +8,15 @@ use Illuminate\Database\Eloquent\Model;
 class Pengumuman extends Model
 {
     use HasFactory;
-    protected $table = 'pengumumen';
 
+    protected $table = 'pengumumen';
 
     protected $fillable = [
         'judul',
         'isi',
         'gambar',
         'status_publikasi',
-        'admin_id'
     ];
-
-    /**
-     * Admin RT yang menerbitkan pengumuman
-     */
-    public function admin()
-    {
-        return $this->belongsTo(User::class, 'admin_id');
-    }
 
     /**
      * Cast attributes.

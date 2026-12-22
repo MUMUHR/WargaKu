@@ -6,7 +6,6 @@ use App\Enums\StatusPublikasi;
 use App\Http\Controllers\Controller;
 use App\Models\Pengumuman;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -17,7 +16,7 @@ class PengumumanController extends Controller
      */
     public function tampilkanPengumuman()
     {
-        $pengumuman = Pengumuman::with('admin')->latest()->get();
+        $pengumuman = Pengumuman::latest()->get();
         $totalPengumuman = $pengumuman->count();
         $totalPublish = $pengumuman->where('status_publikasi', StatusPublikasi::PUBLISH)->count();
         $totalDraft = $pengumuman->where('status_publikasi', StatusPublikasi::DRAFT)->count();
@@ -70,7 +69,6 @@ class PengumumanController extends Controller
             'isi'              => $validated['isi'],
             'gambar'           => $gambarPath,
             'status_publikasi' => $status,
-            'admin_id'         => Auth::id(),
         ]);
 
         return redirect()->route('admin.pengumuman')

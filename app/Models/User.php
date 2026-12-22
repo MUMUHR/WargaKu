@@ -65,14 +65,6 @@ class User extends Authenticatable
     }
 
     /**
-     * Pengumuman yang diterbitkan oleh Admin RT ini
-     */
-    public function pengumuman()
-    {
-        return $this->hasMany(Pengumuman::class, 'admin_id');
-    }
-
-    /**
      * Riwayat pengajuan perubahan data yang diverifikasi oleh Admin RT ini
      */
     public function verifikasiRiwayat()

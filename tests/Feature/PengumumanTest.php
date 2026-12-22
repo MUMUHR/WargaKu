@@ -37,7 +37,6 @@ it('menampilkan detail pengumuman yang berstatus publish', function () {
         [
             'isi' => 'Konten detail untuk testing.',
             'status_publikasi' => StatusPublikasi::PUBLISH,
-            'admin_id' => $this->admin->id,
         ]
     );
 
@@ -88,7 +87,6 @@ it('admin dapat mengedit dan mengupdate pengumuman', function () {
         'judul'            => 'Pengumuman Edit Awal ' . uniqid(),
         'isi'              => 'Isi awal sebelum edit.',
         'status_publikasi' => StatusPublikasi::PUBLISH,
-        'admin_id'         => $this->admin->id,
     ]);
 
     $response = $this->actingAs($this->admin)
@@ -118,7 +116,6 @@ it('admin dapat menghapus pengumuman', function () {
         'judul'            => 'Pengumuman Dihapus ' . uniqid(),
         'isi'              => 'Akan segera dihapus.',
         'status_publikasi' => StatusPublikasi::DRAFT,
-        'admin_id'         => $this->admin->id,
     ]);
 
     $response = $this->actingAs($this->admin)
@@ -138,7 +135,6 @@ it('dashboard admin tidak menampilkan thumbnail jika pengumuman dibuat tanpa thu
         'isi'              => 'Konten tanpa berkas gambar thumbnail.',
         'gambar'           => null,
         'status_publikasi' => StatusPublikasi::PUBLISH,
-        'admin_id'         => $this->admin->id,
     ]);
 
     $response = $this->actingAs($this->admin)->get(route('admin.beranda'));

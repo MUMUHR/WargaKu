@@ -54,7 +54,7 @@ class DashboardController extends Controller
             ->sum('nominal');
 
         // 10. Mengambil 3 data pengumuman paling baru beserta relasi admin yang membuatnya (eager loading 'admin')
-        $pengumumanTerbaru = Pengumuman::with('admin')
+        $pengumumanTerbaru = Pengumuman::latest()
             ->latest() // Mengurutkan dari yang terbaru (ORDER BY created_at DESC)
             ->take(3)  // Membatasi hanya 3 data teratas (LIMIT 3)
             ->get();

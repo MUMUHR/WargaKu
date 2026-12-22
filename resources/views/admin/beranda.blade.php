@@ -111,7 +111,6 @@
             @forelse($pengumumanTerbaru ?? [] as $p)
                 @php
                     $statusVal = is_object($p->status_publikasi) ? $p->status_publikasi->value : $p->status_publikasi;
-                    $penulis = $p->admin ? ($p->admin->nama ?? $p->admin->name ?? 'Admin RT') : 'Admin RT';
                     $tanggal = $p->created_at ? $p->created_at->format('d M Y') : '-';
                     $hasImg = !empty($p->gambar);
                     $pImg = $hasImg
@@ -129,7 +128,6 @@
                             @else
                                 <span class="badge-draft">Draft</span>
                             @endif
-                            <span>{{ $tanggal }} &bull; Oleh {{ $penulis }}</span>
                         </div>
                         <h3 class="dash-pengumuman-title">{{ $p->judul }}</h3>
                         <p class="dash-pengumuman-desc">{{ Str::limit(str_replace("\n", ' ', $p->isi), 130) }}</p>

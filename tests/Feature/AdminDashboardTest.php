@@ -23,7 +23,6 @@ it('admin dashboard menampilkan data riil pengumuman dan metrik statistik', func
         'judul' => 'Pengumuman Uji Nyata Dashboard',
         'isi' => 'Isi pengumuman uji nyata dashboard admin agar tidak dummy.',
         'status_publikasi' => StatusPublikasi::PUBLISH,
-        'admin_id' => $this->admin->id,
     ]);
 
     $response = $this->actingAs($this->admin)->get(route('admin.beranda'));
@@ -43,7 +42,6 @@ it('admin dashboard menampilkan rilis draft dengan badge draft yang benar', func
         'judul' => 'Draf Rencana Pengumuman Rahasia',
         'isi' => 'Konten draf yang belum dipublish ke warga.',
         'status_publikasi' => StatusPublikasi::DRAFT,
-        'admin_id' => $this->admin->id,
     ]);
 
     $response = $this->actingAs($this->admin)->get(route('admin.beranda'));

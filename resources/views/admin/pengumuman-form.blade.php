@@ -10,7 +10,6 @@
     $gambarVal = is_object($pengumuman) ? $pengumuman->gambar : ($pengumuman['gambar'] ?? null);
     $rawStatus = is_object($pengumuman) ? $pengumuman->status_publikasi : ($pengumuman['status_publikasi'] ?? 'publish');
     $statusVal = old('status_publikasi', is_object($rawStatus) ? $rawStatus->value : $rawStatus);
-    $penulisVal = is_object($pengumuman) && $pengumuman->admin ? ($pengumuman->admin->nama ?? $pengumuman->admin->name ?? 'Admin RT') : 'Admin RT';
     $waktuVal = is_object($pengumuman) && $pengumuman->created_at ? $pengumuman->created_at->format('d F Y') : (isset($pengumuman['created_at']) ? date('d F Y', strtotime($pengumuman['created_at'])) : 'Hari ini (Otomatis)');
 @endphp
 
@@ -278,13 +277,6 @@
 
                 <p style="font-size:12.5px;font-weight:700;color:#212529;margin:0 0 10px">Informasi Pembuat <span style="font-weight:400;color:#6c757d;font-size:11.5px">(Sistem)</span></p>
                 <div class="pembuat-box">
-                    <div class="pembuat-row">
-                        <span class="pembuat-row__key">Penulis Akun:</span>
-                        <span class="pembuat-row__val">
-                            <i class='bx bx-user-circle' style="color:#007bff;font-size:15px"></i>
-                            {{ $penulisVal }}
-                        </span>
-                    </div>
                     <div class="pembuat-row" style="margin-top:2px;">
                         <span class="pembuat-row__key">Waktu Pembuatan:</span>
                         <span class="pembuat-row__val">{{ $waktuVal }}</span>

@@ -39,7 +39,7 @@ return new class extends Migration
                 's3',
             ])->nullable();
 
-            $table->string('pekerjaan', 100)->nullable();
+            $table->string('pekerjaan', 100);
             $table->text('alamat')->nullable();
 
             $table->enum('status_hubungan', [

@@ -85,7 +85,7 @@ class DatabaseSeeder extends Seeder
                         'jenis_kelamin'       => 'laki_laki',
                         'agama'               => 'islam',
                         'pendidikan_terakhir' => 'tidak_belum_sekolah',
-                        'pekerjaan'           => null,
+                        'pekerjaan'           => 'Belum Bekerja',
                         'alamat'              => 'Blok A No. 1, RT 04',
                         'status_hubungan'     => 'anak',
                     ],
@@ -437,7 +437,7 @@ class DatabaseSeeder extends Seeder
             'jenis_pengajuan' => 'ubah_data',
             'data_lama'       => [
                 'pendidikan_terakhir' => 'tidak_belum_sekolah',
-                'pekerjaan'           => null,
+                'pekerjaan'           => 'Belum Bekerja',
             ],
             'data_baru'       => [
                 'pendidikan_terakhir' => 'sd_sederajat',

@@ -41,7 +41,6 @@ class WargaController extends Controller
         $pengajuanQuery = Riwayat_Perubahan::where('status', '!=', 'dibatalkan')->with([
             'keluarga.kepalaKeluarga' => fn ($q) => $q->where('status_warga', 'hidup'),
             'warga',
-            'admin',
         ]);
 
         if ($request->filled('status_verifikasi')) {

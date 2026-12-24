@@ -20,7 +20,6 @@ class Riwayat_Perubahan extends Model
         'bukti_path',
         'status',
         'alasan',
-        'admin_id',
     ];
 
     protected function casts(): array
@@ -37,14 +36,6 @@ class Riwayat_Perubahan extends Model
     public function warga()
     {
         return $this->belongsTo(Warga::class, 'warga_id');
-    }
-
-    /**
-     * Admin RT yang memverifikasi pengajuan
-     */
-    public function admin()
-    {
-        return $this->belongsTo(User::class, 'admin_id');
     }
 
     /**

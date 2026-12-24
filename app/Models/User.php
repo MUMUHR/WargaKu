@@ -65,14 +65,6 @@ class User extends Authenticatable
     }
 
     /**
-     * Riwayat pengajuan perubahan data yang diverifikasi oleh Admin RT ini
-     */
-    public function verifikasiRiwayat()
-    {
-        return $this->hasMany(Riwayat_Perubahan::class, 'admin_id');
-    }
-
-    /**
      * Helper cek role
      */
     public function isAdmin(): bool

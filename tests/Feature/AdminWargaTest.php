@@ -177,7 +177,6 @@ class AdminWargaTest extends TestCase
 
         $pengajuan->refresh();
         $this->assertEquals('disetujui', $pengajuan->status);
-        $this->assertEquals($this->admin->id, $pengajuan->admin_id);
 
         $this->anak->refresh();
         $this->assertEquals('Akuntan Publik', $this->anak->pekerjaan);

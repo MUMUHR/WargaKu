@@ -121,15 +121,14 @@ class PengajuanPerubahanService
     public function verifikasiPengajuan(
         Riwayat_Perubahan $pengajuan,
         string $tindakan,
-        ?string $alasan,
-        int $adminId
+        ?string $alasan
     ): void {
         if ($pengajuan->status !== 'menunggu') {
             throw new InvalidArgumentException("Pengajuan ini tidak dapat diproses karena berstatus: " . ucfirst($pengajuan->status) . ".");
         }
 
         if ($tindakan === 'setujui') {
-            DB::transaction(function () use ($pengajuan, $alasan, $adminId) {
+            DB::transaction(function () use ($pengajuan, $alasan) {
                 // Skenario A: Ubah Data Warga Eksisting
                 if ($pengajuan->jenis_pengajuan === 'ubah_data' || $pengajuan->warga_id) {
                     $warga = Warga::find($pengajuan->warga_id);
@@ -205,7 +204,7 @@ class PengajuanPerubahanService
                                 'jenis_kelamin' => Warga::normalisasiJenisKelamin($dataBaru['jenis_kelamin'] ?? null) ?? 'laki_laki',
                                 'agama' => Warga::normalisasiAgama($dataBaru['agama'] ?? null),
                                 'pendidikan_terakhir' => Warga::normalisasiPendidikan($dataBaru['pendidikan_terakhir'] ?? null),
-                                'pekerjaan' => $dataBaru['pekerjaan'] ?? null,
+                                'pekerjaan' => $dataBaru['pekerjaan'] ?? 'Belum Bekerja',
                                 'alamat' => $dataBaru['alamat'] ?? ($keluarga?->alamat ?? 'RT 04'),
                                 'status_hubungan' => Warga::normalisasiStatusHubungan($dataBaru['status_hubungan'] ?? null) ?? 'anak',
                                 'status_warga' => 'hidup',
@@ -216,14 +215,12 @@ class PengajuanPerubahanService
 
                 $pengajuan->update([
                     'status' => 'disetujui',
-                    'admin_id' => $adminId,
                     'alasan' => $alasan ?: 'Disetujui oleh Pengurus RT.',
                 ]);
             });
         } elseif ($tindakan === 'tolak') {
             $pengajuan->update([
                 'status' => 'ditolak',
-                'admin_id' => $adminId,
                 'alasan' => $alasan ?: 'Pengajuan ditolak oleh Pengurus RT.',
             ]);
         } else {

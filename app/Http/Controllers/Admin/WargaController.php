@@ -334,8 +334,7 @@ class WargaController extends Controller
             $this->pengajuanService->verifikasiPengajuan(
                 $pengajuan,
                 $validated['tindakan'],
-                $validated['alasan'] ?? null,
-                auth()->id()
+                $validated['alasan'] ?? null
             );
 
             $pesan = $validated['tindakan'] === 'setujui'

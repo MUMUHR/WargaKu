@@ -446,7 +446,6 @@ class DatabaseSeeder extends Seeder
             'bukti_path'      => 'contoh_Ijazah.png',
             'status'          => 'menunggu',
             'alasan'          => 'Raka telah memasuki usia sekolah dasar dan resmi terdaftar di SDN 01 Batam Kota.',
-            'admin_id'        => null,
             'created_at'      => now()->subDays(2),
         ]);
 
@@ -463,7 +462,6 @@ class DatabaseSeeder extends Seeder
             'bukti_path'      => 'contoh_buku_nikah.png',
             'status'          => 'disetujui',
             'alasan'          => 'Pembaruan data profesi karena membuka toko perlengkapan busana mandiri.',
-            'admin_id'        => $adminUser->id,
             'created_at'      => now()->subMonths(2),
         ]);
     }

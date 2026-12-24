@@ -24,8 +24,6 @@ return new class extends Migration
             $table->string('bukti_path', 255);
             $table->enum('status', ['menunggu', 'disetujui', 'ditolak', 'dibatalkan'])->default('menunggu');
             $table->text('alasan')->nullable();
-            $table->unsignedInteger('admin_id')->nullable();
-            $table->foreign('admin_id')->references('id')->on('users')->nullOnDelete();
             $table->timestamps();
         });
     }

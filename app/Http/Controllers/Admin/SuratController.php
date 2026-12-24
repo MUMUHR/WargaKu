@@ -9,9 +9,6 @@ use Illuminate\Http\Request;
 
 class SuratController extends Controller
 {
-    /**
-     * Menampilkan daftar seluruh pengajuan surat pengantar warga (Layar 2.2.13).
-     */
     public function index(Request $request)
     {
         $statMenunggu = Surat::where('status', StatusSurat::MENUNGGU->value)->count();
@@ -21,13 +18,11 @@ class SuratController extends Controller
 
         $query = Surat::with(['pemohon', 'wargaTujuan']);
 
-        // Filter status bila ada
         if ($request->filled('status')) {
             $statusInput = strtolower($request->input('status'));
             $query->where('status', $statusInput);
         }
 
-        // Pencarian teks bila ada
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
             $query->where(function ($q) use ($search) {
@@ -44,7 +39,6 @@ class SuratController extends Controller
             });
         }
 
-        // Urutkan status menunggu terlebih dahulu via scope Model Surat
         $surats = $query->urutPrioritasStatus()->get();
 
         $rekomendasiNomorSurat = Surat::generateNomorSurat();
@@ -59,9 +53,6 @@ class SuratController extends Controller
         ));
     }
 
-    /**
-     * Pratinjau draf atau surat pengantar resmi A4 (Layar X5).
-     */
     public function preview(int $id)
     {
         $surat = Surat::with(['pemohon', 'wargaTujuan'])->findOrFail($id);
@@ -70,9 +61,6 @@ class SuratController extends Controller
         return view('admin.surat-preview', compact('surat', 'rekomendasiNomorSurat'));
     }
 
-    /**
-     * Menyetujui permohonan surat dan menerbitkan nomor registrasi resmi (BR-05 / Layar 2.2.14).
-     */
     public function setujui(Request $request, int $id)
     {
         $surat = Surat::findOrFail($id);
@@ -85,7 +73,6 @@ class SuratController extends Controller
             ? trim($request->input('nomor_surat'))
             : Surat::generateNomorSurat();
 
-        // Validasi keunikan nomor surat
         $isDuplicate = Surat::where('nomor_surat', $nomorSurat)
             ->where('id', '!=', $surat->id)
             ->exists();
@@ -104,9 +91,6 @@ class SuratController extends Controller
             ->with('success', "Permohonan surat pengantar untuk {$surat->wargaTujuan?->nama} berhasil disetujui dengan Nomor Surat: {$nomorSurat}.");
     }
 
-    /**
-     * Menolak permohonan surat disertai catatan alasan penolakan (Layar 2.2.15).
-     */
     public function tolak(Request $request, int $id)
     {
         $surat = Surat::findOrFail($id);

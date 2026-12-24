@@ -30,51 +30,32 @@ class Warga extends Model
         'tanggal_lahir' => 'date',
     ];
 
-    /**
-     * Relasi ke Kartu Keluarga
-     */
     public function keluarga()
     {
         return $this->belongsTo(Keluarga::class, 'keluarga_id');
     }
 
-    /**
-     * Akun KK bersama (nullable)
-     */
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    /**
-     * Surat yang dimohonkan oleh warga ini
-     */
     public function suratPemohon()
     {
         return $this->hasMany(Surat::class, 'pemohon_id');
     }
 
-    /**
-     * Surat yang ditujukan untuk warga ini
-     */
     public function suratTujuan()
     {
         return $this->hasMany(Surat::class, 'warga_tujuan_id');
     }
 
-    /**
-     * Pengajuan riwayat perubahan data atas warga ini
-     */
     public function riwayatPerubahan()
     {
         return $this->hasMany(Riwayat_Perubahan::class, 'warga_id');
     }
 
-    /**
-     * Scope untuk mengurutkan anggota keluarga sesuai hierarki resmi Kartu Keluarga:
-     * 1. Kepala Keluarga, 2. Suami, 3. Istri, 4. Anak, 5. Menantu, 6. Cucu, 7. Orang Tua, 8. Mertua, 9. Famili Lain, 10. Lainnya.
-     * Lalu diurutkan berdasarkan tanggal lahir tertua ke termuda.
-     */
+    // Urutkan anggota sesuai hierarki Kartu Keluarga lalu tanggal lahir tertua
     public function scopeUrutHierarkiKk($query)
     {
         return $query->orderByRaw("CASE 
@@ -91,50 +72,39 @@ class Warga extends Model
         END ASC")->orderBy('tanggal_lahir', 'asc');
     }
 
-    /**
-     * Business Rule BR-02 (Transfer Akun Otomatis) & BR-03 (Pembersihan Akun).
-     * Dijalankan saat status warga berubah keluar dari hidup (meninggal/pindah_kk/pindah_rumah) atau dihapus.
-     */
+    // Alihkan kepemilikan akun KK jika pemilik keluar dari status hidup; hapus akun jika seluruh anggota habis
     public function prosesTransferAkunOtomatis(): void
     {
         $akunLama = $this->user;
         $keluargaId = $this->keluarga_id;
 
-        // 1. Lepas asosiasi user_id warga ini
         $this->update(['user_id' => null]);
 
         if (! $akunLama) {
             return;
         }
 
-        // 2. Cek apakah warga ini adalah pemilik akun (username == nik)
         if ($akunLama->username !== $this->nik) {
-            // Bukan pemilik akun, akun KK tetap aktif untuk pemilik saat ini
             return;
         }
 
-        // 3. Cek apakah masih ada anggota berstatus 'hidup' pada keluarga yang sama
         $anggotaHidup = self::where('keluarga_id', $keluargaId)
             ->where('status_warga', 'hidup')
             ->where('id', '!=', $this->id)
             ->get();
 
         if ($anggotaHidup->isEmpty()) {
-            // BR-03: Seluruh anggota KK habis -> hapus akun users
             $akunLama->delete();
             return;
         }
 
-        // Urutan hierarki pemilihan pemilik akun baru:
-        // a. Kepala Keluarga
+        // Prioritas pewaris akun: Kepala Keluarga -> Pasangan -> Anak 17+ tertua -> Anggota tertua
         $pemilikBaru = $anggotaHidup->firstWhere('status_hubungan', 'kepala_keluarga');
 
-        // b. Istri / Suami
         if (! $pemilikBaru) {
             $pemilikBaru = $anggotaHidup->first(fn ($w) => in_array($w->status_hubungan, ['istri', 'suami']));
         }
 
-        // c. Anak Tertua usia 17+
         if (! $pemilikBaru) {
             $pemilikBaru = $anggotaHidup
                 ->filter(function ($w) {
@@ -147,27 +117,21 @@ class Warga extends Model
                 ->first();
         }
 
-        // d. Anggota Tertua
         if (! $pemilikBaru) {
             $pemilikBaru = $anggotaHidup->sortBy('tanggal_lahir')->first();
         }
 
         if ($pemilikBaru) {
-            // Perbarui username ke NIK pemilik baru, password tetap
             $akunLama->update([
                 'username' => $pemilikBaru->nik,
             ]);
 
-            // Pastikan user_id mengarah ke akun KK
             $pemilikBaru->update([
                 'user_id' => $akunLama->id,
             ]);
         }
     }
 
-    /**
-     * Helper normalisasi Jenis Kelamin
-     */
     public static function normalisasiJenisKelamin(?string $value): ?string
     {
         if (! $value) {
@@ -177,9 +141,6 @@ class Warga extends Model
         return ($value === 'perempuan') ? 'perempuan' : 'laki_laki';
     }
 
-    /**
-     * Helper normalisasi Status Hubungan Dalam Keluarga (SHDK)
-     */
     public static function normalisasiStatusHubungan(?string $value): ?string
     {
         if (! $value) {
@@ -204,9 +165,6 @@ class Warga extends Model
         };
     }
 
-    /**
-     * Helper normalisasi Agama
-     */
     public static function normalisasiAgama(?string $value): ?string
     {
         if (! $value) {
@@ -230,9 +188,6 @@ class Warga extends Model
         return 'islam';
     }
 
-    /**
-     * Daftar Standar Opsi Pendidikan Terakhir
-     */
     public const DAFTAR_PENDIDIKAN = [
         'tidak_belum_sekolah' => 'Tidak / Belum Sekolah',
         'belum_tamat_sd'      => 'Belum Tamat SD / Sederajat',
@@ -246,9 +201,6 @@ class Warga extends Model
         's3'                  => 'Strata 3 (S3)',
     ];
 
-    /**
-     * Helper normalisasi Pendidikan Terakhir
-     */
     public static function normalisasiPendidikan(?string $value): ?string
     {
         if (! $value) {
@@ -264,9 +216,6 @@ class Warga extends Model
         return $key !== false ? $key : 'tidak_belum_sekolah';
     }
 
-    /**
-     * Helper normalisasi Status Warga
-     */
     public static function normalisasiStatusWarga(?string $value): ?string
     {
         if (! $value) {

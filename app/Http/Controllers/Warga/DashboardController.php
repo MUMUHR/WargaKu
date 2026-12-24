@@ -9,28 +9,21 @@ use Carbon\Carbon;
 
 class DashboardController extends Controller
 {
-    /**
-     * Menampilkan Dashboard Beranda Mandiri Warga (Layar 2.2.19)
-     */
     public function index(IuranService $iuranService)
     {
         $user = auth()->user();
         
-        // 1. Ambil data Keluarga & Kepala Keluarga secara efisien (BR-01 & BR-13)
         $keluarga = $user->ambilKeluarga();
         $kepala   = $user->ambilKepalaKeluarga();
 
-        // Ambil seluruh anggota keluarga (jika tidak ada keluarga, fallback ke collection kosong)
         $anggotaKeluarga = $keluarga ? $keluarga->wargas : collect();
         $anggotaHidup = $anggotaKeluarga->where('status_warga', 'hidup');
 
-        // 2. Periode Berjalan (Zona Waktu Asia/Jakarta - BR-06)
         $now           = Carbon::now('Asia/Jakarta')->locale('id');
         $bulanBerjalan = $now->month;
         $tahunBerjalan = $now->year;
         $namaBulan     = $now->translatedFormat('F');
 
-        // 3. Data Ringkasan Iuran Bulan Ini (Sesuai Prioritas Nominal BR-06 via IuranService)
         $iuranBulanIni = null;
         $isIuranLunas  = false;
         $nominalIuran  = $iuranService->ambilNominalStandar();
@@ -47,7 +40,6 @@ class DashboardController extends Controller
             }
         }
 
-        // 4. Data Statistik Pengajuan Surat & Perubahan Data Keluarga (UC-07, UC-09, F017)
         $wargaIds = $anggotaKeluarga->pluck('id')->all();
 
         $totalSuratMenunggu         = 0;

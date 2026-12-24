@@ -18,12 +18,8 @@ use Illuminate\Support\Facades\Schema;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed data realistis untuk pengujian sistem WargaKu RT 04 Kelurahan Belian.
-     */
     public function run(): void
     {
-        // Bersihkan data lama terlebih dahulu agar `db:seed` aman dijalankan berulang kali
         Schema::disableForeignKeyConstraints();
         Iuran::truncate();
         Riwayat_Perubahan::truncate();
@@ -34,9 +30,6 @@ class DatabaseSeeder extends Seeder
         User::truncate();
         Schema::enableForeignKeyConstraints();
 
-        // ═══════════════════════════════════════════
-        // 1. ADMIN RT
-        // ═══════════════════════════════════════════
         $adminUser = User::create([
             'username' => 'adminrt',
             'password' => Hash::make('admin123'),
@@ -44,9 +37,6 @@ class DatabaseSeeder extends Seeder
             'role'     => 'admin',
         ]);
 
-        // ═══════════════════════════════════════════
-        // 2. DAFTAR KELUARGA & WARGA RT 04
-        // ═══════════════════════════════════════════
         $dataKeluarga = [
             [
                 'no_kk'          => '3271048809920001',
@@ -239,11 +229,10 @@ class DatabaseSeeder extends Seeder
                 'status_ekonomi' => $kData['status_ekonomi'],
                 'status_tinggal' => $kData['status_tinggal'],
             ]);
-            // Set tanggal pendaftaran sejak 2025 agar tagihan 12 bulan 2026 ter-cover penuh
+            // Set pendaftaran 2025 agar tagihan 12 bulan 2026 terisi penuh
             $keluarga->created_at = Carbon::create(2025, 1, 10, 8, 0, 0);
             $keluarga->save();
 
-            // Buat akun user untuk Kepala Keluarga (Username & Default Password = NIK)
             $userKK = User::create([
                 'username' => $kData['kepala']['nik'],
                 'password' => Hash::make($kData['kepala']['nik']),
@@ -251,7 +240,6 @@ class DatabaseSeeder extends Seeder
                 'role'     => 'warga',
             ]);
 
-            // Buat Warga Kepala Keluarga
             $kepalaWarga = Warga::create([
                 'user_id'             => $userKK->id,
                 'keluarga_id'         => $keluarga->id,
@@ -270,7 +258,6 @@ class DatabaseSeeder extends Seeder
 
             $wargasCreated[$kData['kepala']['nik']] = $kepalaWarga;
 
-            // Buat Anggota Keluarga jika ada
             foreach ($kData['anggota'] as $aData) {
                 $anggotaWarga = Warga::create([
                     'user_id'             => $userKK->id,
@@ -293,11 +280,7 @@ class DatabaseSeeder extends Seeder
             $keluargasCreated[$kData['no_kk']] = $keluarga;
         }
 
-        // ═══════════════════════════════════════════
-        // 3. SEED DATA REAL IURAN TAHUN 2026 (BR-06)
-        // ═══════════════════════════════════════════
         $tahun = 2026;
-        // Tarif standar iuran bulanan
         $tarif = config('wargaku.nominal_iuran_awal', 75000);
 
         $catatanLunasList = [
@@ -315,7 +298,6 @@ class DatabaseSeeder extends Seeder
                 $catatan = null;
 
                 if ($bulan < 10) {
-                    // Bulan 1 s.d. 9 (Januari s.d. September 2026): Lunas
                     $isLunas = true;
                     $tgl = rand(2, 9);
                     $jam = rand(8, 17);
@@ -323,7 +305,6 @@ class DatabaseSeeder extends Seeder
                     $tanggalBayar = Carbon::create($tahun, $bulan, $tgl, $jam, $menit, 0);
                     $catatan = $catatanLunasList[array_rand($catatanLunasList)];
                 } else {
-                    // Bulan 10 (Oktober 2026 - Bulan Berjalan) s.d. Bulan 12: Belum Lunas
                     $isLunas = false;
                     $catatan = 'Iuran kebersihan sampah, keamanan 24 jam, & kas sosial RT 04.';
                 }
@@ -340,9 +321,6 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // ═══════════════════════════════════════════
-        // 4. PENGUMUMAN RT
-        // ═══════════════════════════════════════════
         Pengumuman::create([
             'judul'            => 'Kerja Bakti Lingkungan Serentak & PSN Menjelang Musim Hujan',
             'isi'              => "Kegiatan gotong royong membersihkan saluran air, selokan, dan pencegahan sarang nyamuk jelang musim penghujan di seluruh gang RT 04.\n\nSeluruh warga diharapkan hadir pada hari Minggu pukul 07.00 WIB berkumpul di Balai Pertemuan RT 04. Harap membawa peralatan kebersihan masing-masing seperti sapu lidi, cangkul, dan kantong sampah.",
@@ -367,9 +345,6 @@ class DatabaseSeeder extends Seeder
             'created_at'       => now()->subDay(),
         ]);
 
-        // ═══════════════════════════════════════════
-        // 5. PENGAJUAN SURAT PENGANTAR (UC-12, BR-05, BR-07, BR-10)
-        // ═══════════════════════════════════════════
         $wargaBudi = $wargasCreated['3271048809920001'];
         $wargaSiti = $wargasCreated['3271044502950002'];
         $wargaDewi = $wargasCreated['3271050106850002'];
@@ -425,9 +400,6 @@ class DatabaseSeeder extends Seeder
             'created_at'      => now()->subDays(5),
         ]);
 
-        // ═══════════════════════════════════════════
-        // 6. RIWAYAT PENGAJUAN PERUBAHAN DATA WARGA (UC-11, F008, BR-08)
-        // ═══════════════════════════════════════════
         $keluargaBudi = $keluargasCreated['3271048809920001'];
         $wargaRaka = $wargasCreated['3271041807180003'];
 

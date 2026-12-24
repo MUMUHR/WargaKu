@@ -8,9 +8,6 @@ use Illuminate\Support\Facades\Hash;
 
 class ProfilController extends Controller
 {
-    /**
-     * Menampilkan halaman Profil & Keamanan Akun Admin RT
-     */
     public function index()
     {
         $admin = auth()->user();
@@ -18,9 +15,6 @@ class ProfilController extends Controller
         return view('admin.pengaturan', compact('admin'));
     }
 
-    /**
-     * Memperbarui nomor kontak / telepon WhatsApp Admin RT
-     */
     public function updateKontak(Request $request)
     {
         $request->validate([
@@ -39,9 +33,6 @@ class ProfilController extends Controller
             ->with('success', 'Nomor telepon / WhatsApp pengurus RT berhasil diperbarui.');
     }
 
-    /**
-     * Memperbarui kata sandi akun Admin RT
-     */
     public function updatePassword(Request $request)
     {
         $request->validate([

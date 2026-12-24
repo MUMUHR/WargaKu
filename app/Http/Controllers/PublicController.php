@@ -7,9 +7,6 @@ use App\Models\Pengumuman;
 
 class PublicController extends Controller
 {
-    /**
-     * Landing Page
-     */
     public function home()
     {
         $pengumuman = Pengumuman::where('status_publikasi', StatusPublikasi::PUBLISH)
@@ -20,9 +17,6 @@ class PublicController extends Controller
         return view('public.home', compact('pengumuman'));
     }
 
-    /**
-     * Daftar Pengumuman Publik
-     */
     public function pengumumanIndex()
     {
         $pengumuman = Pengumuman::where('status_publikasi', StatusPublikasi::PUBLISH)
@@ -32,9 +26,6 @@ class PublicController extends Controller
         return view('public.pengumuman-index', compact('pengumuman'));
     }
 
-    /**
-     * Detail Pengumuman
-     */
     public function pengumumanShow(int $id)
     {
         $item = Pengumuman::where('status_publikasi', StatusPublikasi::PUBLISH)

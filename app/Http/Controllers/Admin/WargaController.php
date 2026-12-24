@@ -13,31 +13,20 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
-/**
- * Controller untuk Mengelola Data Warga & Verifikasi Perubahan Data di Area Admin RT
- */
 class WargaController extends Controller
 {
-    /**
-     * Dependency Injection Service Layer
-     */
     public function __construct(
         protected KependudukanService $kependudukanService,
         protected PengajuanPerubahanService $pengajuanService
     ) {}
 
-    /**
-     * Menampilkan daftar Kartu Keluarga & tab verifikasi perubahan data kependudukan (Layar 2.2.7)
-     */
     public function tampilkanDaftarWargaDanVerifikasi(Request $request)
     {
-        // 1. Statistik Kependudukan via Service
         $statistik = $this->kependudukanService->hitungStatistikKependudukan();
 
-        // 2. Query Daftar Kartu Keluarga (Tab 1)
         $keluargas = $this->kependudukanService->getKeluargaQuery($request)->latest()->get();
 
-        // 3. Query Pengajuan Verifikasi (Tab 2) - Tidak menampilkan pengajuan yang telah dibatalkan oleh warga
+        // Pengajuan yang dibatalkan warga tidak ditampilkan di tab verifikasi
         $pengajuanQuery = Riwayat_Perubahan::where('status', '!=', 'dibatalkan')->with([
             'keluarga.kepalaKeluarga' => fn ($q) => $q->where('status_warga', 'hidup'),
             'warga',
@@ -55,9 +44,6 @@ class WargaController extends Controller
         ]));
     }
 
-    /**
-     * Menampilkan halaman detail satu Kartu Keluarga (Layar 2.2.8)
-     */
     public function tampilkanDetailKeluarga(string $no_kk)
     {
         $keluarga = Keluarga::where('no_kk', $no_kk)->firstOrFail();
@@ -100,9 +86,6 @@ class WargaController extends Controller
         ));
     }
 
-    /**
-     * Menampilkan form tambah anggota keluarga baru oleh Admin RT (Layar 2.2.12)
-     */
     public function tampilkanFormTambahAnggota(Request $request, ?string $no_kk = null)
     {
         $targetKk = $no_kk ?? $request->query('no_kk');
@@ -129,9 +112,6 @@ class WargaController extends Controller
         ));
     }
 
-    /**
-     * Menyimpan data anggota keluarga baru oleh Admin RT (BR-14 & BR-08)
-     */
     public function simpanTambahAnggota(Request $request, ?string $no_kk = null)
     {
         $targetNoKk = $no_kk ?? $request->input('no_kk');
@@ -175,9 +155,6 @@ class WargaController extends Controller
         }
     }
 
-    /**
-     * Menampilkan form edit data warga oleh Admin RT (Layar 2.2.10)
-     */
     public function tampilkanFormEditAnggota(Request $request, string $nik)
     {
         $warga = Warga::with('keluarga')->where('nik', $nik)->firstOrFail();
@@ -196,9 +173,6 @@ class WargaController extends Controller
         ));
     }
 
-    /**
-     * Memperbarui data master warga oleh Admin RT (Layar 2.2.10, BR-02 & BR-03)
-     */
     public function updateDataAnggota(Request $request, ?string $nik = null)
     {
         $targetNik = $nik ?? $request->input('nik');
@@ -251,9 +225,6 @@ class WargaController extends Controller
         }
     }
 
-    /**
-     * Memperbarui status ekonomi dan status tinggal satu Kartu Keluarga
-     */
     public function ubahStatusKeluarga(Request $request, string $no_kk)
     {
         $keluarga = Keluarga::where('no_kk', $no_kk)->firstOrFail();
@@ -272,9 +243,6 @@ class WargaController extends Controller
         return redirect()->back()->with('success', "Status Kartu Keluarga No. {$no_kk} berhasil diperbarui.");
     }
 
-    /**
-     * Me-reset password akun keluarga menjadi NIK Kepala Keluarga / Username Akun (BR-04)
-     */
     public function resetPasswordKeluarga(Request $request, string $no_kk)
     {
         $keluarga = Keluarga::where('no_kk', $no_kk)->firstOrFail();
@@ -288,9 +256,6 @@ class WargaController extends Controller
         }
     }
 
-    /**
-     * Menghapus anggota keluarga (Layar 2.2.8 & BR-02/BR-03)
-     */
     public function hapusAnggota(Request $request, string $nik)
     {
         $warga = Warga::where('nik', $nik)->firstOrFail();
@@ -305,9 +270,6 @@ class WargaController extends Controller
         }
     }
 
-    /**
-     * Menghapus seluruh data Kartu Keluarga beserta anggota
-     */
     public function hapusKeluarga(Request $request, string $no_kk)
     {
         $keluarga = Keluarga::where('no_kk', $no_kk)->firstOrFail();
@@ -317,9 +279,6 @@ class WargaController extends Controller
         return redirect()->route('admin.data-warga')->with('success', "Kartu Keluarga No. {$no_kk} beserta seluruh data anggotanya berhasil dihapus.");
     }
 
-    /**
-     * Menyetujui atau menolak permohonan perubahan data kependudukan (Layar 2.2.7 & X6, UC-11, BR-08)
-     */
     public function verifikasiPengajuan(Request $request, int $id)
     {
         $pengajuan = Riwayat_Perubahan::with('keluarga')->findOrFail($id);

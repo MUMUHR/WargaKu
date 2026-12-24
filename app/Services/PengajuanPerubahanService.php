@@ -11,25 +11,10 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-/**
- * Service Layer untuk Mengelola Alur Pengajuan & Verifikasi Perubahan Data (F006, F007, F008, UC-11)
- *
- * Bertanggung jawab menangani:
- * 1. Pembuatan draft pengajuan perubahan data oleh warga (ubah data & tambah anggota)
- * 2. Upload & manajemen berkas bukti dokumen
- * 3. Pembatalan pengajuan oleh warga
- * 4. Verifikasi (Persetujuan & Penolakan) oleh Admin RT secara transaksional
- */
 class PengajuanPerubahanService
 {
-    /**
-     * Peta label jenjang pendidikan untuk pemformatan data komparasi
-     */
     public const MAP_PENDIDIKAN = Warga::DAFTAR_PENDIDIKAN;
 
-    /**
-     * Membuat pengajuan ubah data kependudukan anggota keluarga (F006)
-     */
     public function buatPengajuanUbahData(
         Keluarga $keluarga,
         Warga $warga,
@@ -37,13 +22,10 @@ class PengajuanPerubahanService
         mixed $buktiFiles = null,
         ?string $alasan = null
     ): Riwayat_Perubahan {
-        // 1. Deteksi perubahan antara data lama dan input baru
         [$dataLama, $dataBaru] = $this->deteksiPerubahanData($warga, $input, $keluarga);
 
-        // 2. Upload berkas bukti
         $buktiPath = $this->uploadBerkasBukti($buktiFiles);
 
-        // 3. Simpan ke tabel riwayat_perubahan
         return Riwayat_Perubahan::create([
             'keluarga_id' => $keluarga->id,
             'warga_id' => $warga->id,
@@ -56,14 +38,11 @@ class PengajuanPerubahanService
         ]);
     }
 
-    /**
-     * Membuat pengajuan pendaftaran anggota keluarga baru (F007)
-     */
     public function buatPengajuanTambahAnggota(
         Keluarga $keluarga,
         array $input,
         mixed $buktiFiles = null
-    ): Riwayat_Perubahan {
+): Riwayat_Perubahan {
         $namaLengkap = $input['nama_lengkap'] ?? $input['nama'] ?? 'Anggota Baru';
 
         $dataBaru = [
@@ -94,11 +73,6 @@ class PengajuanPerubahanService
         ]);
     }
 
-    /**
-     * Membatalkan pengajuan perubahan data oleh warga jika masih berstatus 'menunggu'
-     *
-     * @throws InvalidArgumentException
-     */
     public function batalkanPengajuan(Riwayat_Perubahan $pengajuan): bool
     {
         if ($pengajuan->status !== 'menunggu') {
@@ -113,23 +87,14 @@ class PengajuanPerubahanService
         return true;
     }
 
-    /**
-     * Memproses verifikasi pengajuan (Setujui atau Tolak) oleh Admin RT (F008, UC-11, BR-08)
-     *
-     * @throws InvalidArgumentException
-     */
-    public function verifikasiPengajuan(
-        Riwayat_Perubahan $pengajuan,
-        string $tindakan,
-        ?string $alasan
-    ): void {
+    public function verifikasiPengajuan( Riwayat_Perubahan $pengajuan, string $tindakan, ?string $alasan ): void 
+    {
         if ($pengajuan->status !== 'menunggu') {
             throw new InvalidArgumentException("Pengajuan ini tidak dapat diproses karena berstatus: " . ucfirst($pengajuan->status) . ".");
         }
 
         if ($tindakan === 'setujui') {
             DB::transaction(function () use ($pengajuan, $alasan) {
-                // Skenario A: Ubah Data Warga Eksisting
                 if ($pengajuan->jenis_pengajuan === 'ubah_data' || $pengajuan->warga_id) {
                     $warga = Warga::find($pengajuan->warga_id);
                     if ($warga && ! empty($pengajuan->data_baru)) {
@@ -142,7 +107,6 @@ class PengajuanPerubahanService
                                 'status_hubungan', 'status_warga',
                             ])->toArray();
 
-                        // Normalisasi format enum
                         if (isset($fillableData['jenis_kelamin'])) {
                             $fillableData['jenis_kelamin'] = Warga::normalisasiJenisKelamin($fillableData['jenis_kelamin']);
                         }
@@ -161,14 +125,11 @@ class PengajuanPerubahanService
 
                         $warga->update($fillableData);
 
-                        // Trigger BR-02 jika status_warga keluar dari hidup
                         if ($statusLama === 'hidup' && in_array($warga->status_warga, ['pindah_kk', 'meninggal', 'pindah_rumah'])) {
                             $warga->prosesTransferAkunOtomatis();
                         }
                     }
-                }
-                // Skenario B: Tambah Anggota Keluarga Baru
-                elseif ($pengajuan->jenis_pengajuan === 'tambah_anggota' && ! empty($pengajuan->data_baru)) {
+                } elseif ($pengajuan->jenis_pengajuan === 'tambah_anggota' && ! empty($pengajuan->data_baru)) {
                     $keluarga = $pengajuan->keluarga ?? Keluarga::find($pengajuan->keluarga_id);
                     $akunKk = $keluarga?->ambilAkunUser();
                     $dataBaru = $pengajuan->data_baru;
@@ -178,7 +139,7 @@ class PengajuanPerubahanService
                         $existing = Warga::where('nik', $nikBaru)->first();
 
                         if ($existing && $existing->status_warga === 'pindah_kk') {
-                            // Pindahkan warga pindah_kk ke KK baru & hidupkan kembali
+                            // Pindahkan warga pindah_kk ke KK baru tanpa duplikasi NIK
                             $existing->update([
                                 'keluarga_id' => $keluarga->id,
                                 'user_id' => $akunKk?->id,
@@ -228,9 +189,6 @@ class PengajuanPerubahanService
         }
     }
 
-    /**
-     * Membandingkan data database dengan input form untuk menemukan perbedaan riil
-     */
     public function deteksiPerubahanData(Warga $warga, array|Request $input, Keluarga $keluarga): array
     {
         $inputData = $input instanceof Request ? $input->all() : $input;
@@ -261,7 +219,6 @@ class PengajuanPerubahanService
             }
         }
 
-        // Fallback jika tidak ada perubahan terdeteksi
         if (empty($dataBaru)) {
             $dataLama['pekerjaan'] = $warga->pekerjaan ?? '-';
             $dataBaru['pekerjaan'] = $inputData['new_pekerjaan'] ?? ($warga->pekerjaan ?? '-');
@@ -270,9 +227,6 @@ class PengajuanPerubahanService
         return [$dataLama, $dataBaru];
     }
 
-    /**
-     * Normalisasi format nilai untuk komparasi snapshot
-     */
     protected function formatNilaiPerubahan(string $kolom, mixed $nilai): string
     {
         $val = trim((string) $nilai);
@@ -289,16 +243,12 @@ class PengajuanPerubahanService
         };
     }
 
-    /**
-     * Mengunggah berkas bukti pendukung (mendukung 1 berkas maupun banyak berkas)
-     */
     public function uploadBerkasBukti(mixed $bukti): string
     {
         if (! $bukti) {
             return '';
         }
 
-        // Tangani jika input adalah objek Request
         if ($bukti instanceof Request) {
             if (! $bukti->hasFile('bukti')) {
                 return '';

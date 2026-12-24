@@ -13,9 +13,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
 
-/**
- * Controller untuk Mengelola Informasi Keluarga & Pengajuan Perubahan Data di Area Warga
- */
 class KeluargaController extends Controller
 {
     private array $mapPendidikan = Warga::DAFTAR_PENDIDIKAN;
@@ -25,9 +22,6 @@ class KeluargaController extends Controller
         protected KependudukanService $kependudukanService
     ) {}
 
-    /**
-     * Menampilkan Halaman Data Keluarga & Anggota (Layar 2.3.2)
-     */
     public function index(Request $request)
     {
         $user = auth()->user();
@@ -47,7 +41,6 @@ class KeluargaController extends Controller
 
         $totalMenunggu = $riwayatPengajuan->where('status', 'menunggu')->count();
 
-        // Data payload untuk Modal Detail Anggota & Modal Review Pengajuan
         $dataWargaMap = $keluarga ? $this->mapDataWargaModal($anggotaKeluarga, $keluarga, $alamatKeluarga) : [];
         $dataPengajuanMap = $keluarga ? $this->mapDataPengajuanModal($riwayatPengajuan) : [];
 
@@ -65,9 +58,6 @@ class KeluargaController extends Controller
         ));
     }
 
-    /**
-     * Menampilkan Edit Data Keluarga
-     */
     public function tampilkanFormEdit(Request $request, ?string $nik = null)
     {
         $user = auth()->user();
@@ -85,11 +75,9 @@ class KeluargaController extends Controller
             ?? $nik
             ?? $anggotaKeluarga->first()?->nik;
 
-        // Siapkan data per anggota dalam format ringkas untuk frontend form
         $anggotaDataEdit = $anggotaKeluarga->keyBy('nik')->map(function ($ang) use ($alamatKeluarga) {
             $words = explode(' ', trim($ang->nama));
             $avatar = strtoupper(substr($words[0] ?? 'W', 0, 1) . substr($words[1] ?? ($words[0] ?? 'G'), 0, 1));
-            // $pendidikan = $this->mapPendidikan[$ang->pendidikan_terakhir] ?? ucwords(str_replace('_', ' ', $ang->pendidikan_terakhir ?? '-'));
             $pendidikanFormatted = $this->mapPendidikan[$ang->pendidikan_terakhir] ?? ucwords(str_replace('_', ' ', $ang->pendidikan_terakhir ?? '-'));
             return [
                 'avatar'        => $avatar,
@@ -100,12 +88,8 @@ class KeluargaController extends Controller
                 'tglLahirNew'   => $ang->tanggal_lahir?->format('Y-m-d') ?? '',
                 'jk'            => $ang->jenis_kelamin === 'laki_laki' ? 'Laki-Laki' : 'Perempuan',
                 'agama'         => ucfirst($ang->agama ?? 'Islam'),
-
                 'pendidikanOld' => $pendidikanFormatted,
-                // 'pendidikanOld' => $pendidikan,
-
                 'pendidikanNew' => $ang->pendidikan_terakhir,
-                // 'pendidikanNew' => $pendidikan,
 
                 'pekerjaanOld'  => $ang->pekerjaan ?? '-',
                 'pekerjaanNew'  => $ang->pekerjaan ?? '',
@@ -127,12 +111,8 @@ class KeluargaController extends Controller
         ));
     }
 
-    /**
-     * Memproses Pengajuan Perubahan Data Warga ke Tabel Riwayat_Perubahan (F006)
-     */
     public function simpanPengajuanEdit(Request $request)
     {
-        // 1. Validasi input form
         $request->validate([
             'target_anggota' => 'required',
             'new_nama' => 'required|string|max:100',
@@ -142,7 +122,6 @@ class KeluargaController extends Controller
             'bukti' => 'nullable',
         ]);
 
-        // 2. Ambil keluarga & warga sasaran perubahan
         $keluarga = $this->getKeluargaUser();
         if (! $keluarga) {
             return redirect()->route('warga.keluarga')->with('error', 'Data Kartu Keluarga tidak ditemukan.');
@@ -159,7 +138,6 @@ class KeluargaController extends Controller
             return redirect()->route('warga.keluarga')->with('error', 'Warga yang dipilih tidak valid.');
         }
 
-        // 3. Delegasikan pembuatan pengajuan ke PengajuanPerubahanService
         $this->pengajuanService->buatPengajuanUbahData(
             $keluarga,
             $warga,
@@ -172,9 +150,6 @@ class KeluargaController extends Controller
             ->with('success', 'Pengajuan perubahan data kependudukan berhasil dikirim dan masuk antrean verifikasi RT 04.');
     }
 
-    /**
-     * Menampilkan Formulir Pendaftaran Anggota Keluarga Baru
-     */
     public function tampilkanFormTambah(Request $request)
     {
         $user = auth()->user();
@@ -190,9 +165,6 @@ class KeluargaController extends Controller
         ));
     }
 
-    /**
-     * Memproses Pendaftaran Anggota Keluarga Baru ke Tabel Riwayat_Perubahan (F007)
-     */
     public function simpanPengajuanTambah(Request $request)
     {
         $request->validate([
@@ -212,7 +184,6 @@ class KeluargaController extends Controller
             return redirect()->route('warga.keluarga')->with('error', 'Data Kartu Keluarga tidak ditemukan.');
         }
 
-        // Delegasikan ke PengajuanPerubahanService
         $this->pengajuanService->buatPengajuanTambahAnggota(
             $keluarga,
             $request->all(),
@@ -223,9 +194,6 @@ class KeluargaController extends Controller
             ->with('success', 'Pendaftaran anggota keluarga baru berhasil diajukan dan menunggu verifikasi Pengurus RT 04.');
     }
 
-    /**
-     * Membatalkan pengajuan perubahan data keluarga yang masih berstatus menunggu verifikasi
-     */
     public function batalkanPengajuan(Request $request, int $id)
     {
         $keluarga = $this->getKeluargaUser();
@@ -245,17 +213,11 @@ class KeluargaController extends Controller
         }
     }
 
-    /**
-     * Mengambil entitas keluarga yang terafiliasi dengan user saat ini
-     */
     private function getKeluargaUser()
     {
         return auth()->user()?->ambilKeluarga();
     }
 
-    /**
-     * Memetakan data anggota keluarga untuk Modal Detail Kependudukan
-     */
     private function mapDataWargaModal($anggotaKeluarga, $keluarga, $alamatKeluarga)
     {
         return $anggotaKeluarga->keyBy('nik')->map(function ($w) use ($keluarga, $alamatKeluarga) {
@@ -285,9 +247,6 @@ class KeluargaController extends Controller
         })->all();
     }
 
-    /**
-     * Memetakan riwayat pengajuan perubahan data untuk Modal Komparasi & Dokumen
-     */
     private function mapDataPengajuanModal($riwayatPengajuan)
     {
         $fieldLabels = [
@@ -312,7 +271,6 @@ class KeluargaController extends Controller
             $jk   = $w ? ($w->jenis_kelamin === 'laki_laki' ? 'Laki-Laki' : 'Perempuan') : '-';
             $ttl  = $w ? (($w->tempat_lahir ? $w->tempat_lahir.', ' : '').($w->tanggal_lahir ? Carbon::parse($w->tanggal_lahir)->format('d-m-Y') : '')) : '-';
 
-            // Komparasi atribut yang diubah
             $dataLama = (array) ($r->data_lama ?? []);
             $dataBaru = (array) ($r->data_baru ?? []);
             $allKeys  = array_unique(array_merge(array_keys($dataLama), array_keys($dataBaru)));
@@ -345,7 +303,6 @@ class KeluargaController extends Controller
                 ];
             }
 
-            // Berkas bukti pendukung
             $docs = collect($r->bukti_list)->values()->map(function ($path, $idx) use ($r) {
                 $url = (str_starts_with($path, 'http://') || str_starts_with($path, 'https://'))
                     ? $path
@@ -397,9 +354,6 @@ class KeluargaController extends Controller
         })->all();
     }
 
-    /**
-     * Memformat nilai data warga menjadi teks tampilan yang rapi dan mudah dibaca
-     */
     private function formatNilaiTampilan($kolom, $nilai)
     {
         $val = trim((string) $nilai);

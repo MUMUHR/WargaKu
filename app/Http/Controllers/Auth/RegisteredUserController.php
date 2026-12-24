@@ -15,45 +15,22 @@ use Illuminate\Validation\ValidationException;
 
 class RegisteredUserController extends Controller
 {
-    /**
-     * Display the registration view (menggunakan view kustom WargaKu).
-     */
     public function create()
     {
         return view('public.register');
     }
 
-    /**
-     * Handle an incoming registration request (BR-09 / F001 / UC-01).
-     * Aturan Bisnis BR-09:
-     * - NIK belum ada: No. KK belum terdaftar -> buat KK, User, dan Warga baru (status hidup, kepala keluarga).
-     * - NIK ada, status 'hidup': ditolak, arahkan ke Login.
-     * - NIK ada, status 'meninggal': ditolak, hubungi Admin RT.
-     * - NIK ada, status 'pindah_rumah': ditolak, hubungi Admin RT.
-     * - NIK ada, status 'pindah_kk':
-     *   - Jika No. KK sudah ada: ditolak, penambahan ke KK yang sudah ada harus melalui Admin RT.
-     *   - Jika No. KK baru: izinkan membentuk KK baru! Buat record keluarga baru, buat akun user baru,
-     *     dan perbarui record warga (keluarga_id KK baru, user_id akun baru, status_warga 'hidup', status_hubungan 'kepala_keluarga').
-     *
-     * @throws ValidationException
-     */
+    // Tolak NIK aktif/meninggal/pindah_rumah dan No. KK ganda; izinkan warga pindah_kk membentuk KK baru
     public function store(Request $request)
     {
         $request->validate([
-            // Data Kartu Keluarga
             'no_kk'                 => ['required', 'string', 'size:16'],
             'status_tempat_tinggal' => ['required', 'in:tetap,kontrak,kos,menumpang'],
-
-            // Identitas Pendaftar
             'nik'                   => ['required', 'string', 'size:16'],
             'nama'                  => ['required', 'string', 'max:100'],
             'status_hubungan'       => ['nullable', 'string'],
             'jenis_kelamin'         => ['required', 'in:laki_laki,perempuan'],
-
-            // Alamat
             'alamat'                => ['required', 'string'],
-
-            // Akun
             'no_hp'                 => ['required', 'string', 'max:20'],
         ], [
             'no_kk.required'                 => 'Nomor Kartu Keluarga (KK) wajib diisi.',
@@ -76,7 +53,6 @@ class RegisteredUserController extends Controller
         $noKk = trim($request->no_kk);
         $nik = trim($request->nik);
 
-        // Audit Aturan Bisnis BR-09 (Kependudukan & Status Warga)
         $existingWarga = Warga::where('nik', $nik)->first();
         $kkSudahAda = Keluarga::where('no_kk', $noKk)->exists();
 
@@ -107,7 +83,6 @@ class RegisteredUserController extends Controller
                 }
             }
         } else {
-            // NIK baru (belum ada di tabel wargas)
             if ($kkSudahAda) {
                 throw ValidationException::withMessages([
                     'no_kk' => 'Nomor Kartu Keluarga ini sudah terdaftar dalam sistem. Silakan masuk (login) menggunakan akun KK Anda atau hubungi Admin RT untuk menambah anggota.',
@@ -115,19 +90,17 @@ class RegisteredUserController extends Controller
             }
         }
 
-        // Gunakan DB Transaction agar pembuatan KK, Akun User, dan data Warga atomik
         DB::transaction(function () use ($request, $existingWarga, $noKk, $nik) {
             $statusHubungan = Warga::normalisasiStatusHubungan($request->input('status_hubungan')) ?? 'kepala_keluarga';
 
-            // 1. Buat record Keluarga Baru
             $keluarga = Keluarga::create([
                 'no_kk'          => $noKk,
-                'status_ekonomi' => 'mampu', // default BR-11
+                'status_ekonomi' => 'mampu',
                 'status_tinggal' => $request->status_tempat_tinggal,
                 'alamat'         => $request->alamat,
             ]);
 
-            // 2. Buat atau perbarui Akun User (username = NIK, role = warga, password default = NIK)
+            // Username dan password awal akun KK menggunakan NIK pendaftar
             $user = User::where('username', $nik)->first();
             if ($user) {
                 $user->update([
@@ -135,7 +108,7 @@ class RegisteredUserController extends Controller
                     'no_telp'  => $request->no_hp,
                     'role'     => 'warga',
                 ]);
-            } else {
+            } else {    
                 $user = User::create([
                     'username' => $nik,
                     'password' => Hash::make($nik),
@@ -144,7 +117,6 @@ class RegisteredUserController extends Controller
                 ]);
             }
 
-            // 3. Update data warga lama (pindah_kk) atau buat warga baru
             if ($existingWarga && $existingWarga->status_warga === 'pindah_kk') {
                 $existingWarga->update([
                     'keluarga_id'         => $keluarga->id,

@@ -32,16 +32,9 @@ class Keluarga extends Model
         return $this->hasMany(Riwayat_Perubahan::class, 'keluarga_id');
     }
 
-    /**
-     * Mengambil akun User yang terikat pada Kartu Keluarga ini.
-     * Menggunakan 3 prioritas:
-     * 1. Akun user_id milik kepala keluarga
-     * 2. Akun user_id milik salah satu anggota keluarga hidup
-     * 3. Akun dengan username = NIK kepala keluarga
-     */
+    // Prioritas pencarian akun KK: user_id kepala keluarga -> user_id anggota -> username = NIK kepala
     public function ambilAkunUser(): ?User
     {
-        // 1. Cek user_id dari kepala keluarga
         if ($this->kepalaKeluarga && $this->kepalaKeluarga->user_id) {
             $user = User::find($this->kepalaKeluarga->user_id);
             if ($user) {
@@ -49,7 +42,6 @@ class Keluarga extends Model
             }
         }
 
-        // 2. Cek user_id dari anggota keluarga mana pun
         $wargaWithUser = $this->wargas()->whereNotNull('user_id')->first();
         if ($wargaWithUser && $wargaWithUser->user_id) {
             $user = User::find($wargaWithUser->user_id);
@@ -58,7 +50,6 @@ class Keluarga extends Model
             }
         }
 
-        // 3. Cek User berdasarkan username = NIK kepala keluarga
         if ($this->kepalaKeluarga && $this->kepalaKeluarga->nik) {
             $user = User::where('username', $this->kepalaKeluarga->nik)->first();
             if ($user) {
@@ -69,10 +60,6 @@ class Keluarga extends Model
         return null;
     }
 
-    /**
-     * Accessor untuk alamat domisili keluarga:
-     * Mengambil alamat Kepala Keluarga hidup, atau anggota hidup lainnya, atau default RT 04.
-     */
     public function getAlamatAttribute(): string
     {
         $kepala = $this->wargas()->where('status_hubungan', 'kepala_keluarga')->where('status_warga', 'hidup')->first()

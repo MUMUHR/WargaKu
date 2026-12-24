@@ -11,9 +11,6 @@ use Illuminate\Validation\Rule;
 
 class PengumumanController extends Controller
 {
-    /**
-     * Menampilkan daftar seluruh pengumuman RT.
-     */
     public function tampilkanPengumuman()
     {
         $pengumuman = Pengumuman::latest()->get();
@@ -24,9 +21,6 @@ class PengumumanController extends Controller
         return view('admin.pengumuman', compact('pengumuman', 'totalPengumuman', 'totalPublish', 'totalDraft'));
     }
 
-    /**
-     * Menampilkan form tambah pengumuman baru.
-     */
     public function createPengumuman()
     {
         return view('admin.pengumuman-form', [
@@ -35,9 +29,6 @@ class PengumumanController extends Controller
         ]);
     }
 
-    /**
-     * Menyimpan pengumuman baru ke database.
-     */
     public function simpanPengumuman(Request $request)
     {
         $validated = $request->validate([
@@ -54,10 +45,8 @@ class PengumumanController extends Controller
             'gambar.max'     => 'Ukuran gambar maksimal 2 MB.',
         ]);
 
-        // Prioritas status: dari tombol submit ('status') atau radio ('status_publikasi')
         $status = $request->input('status') ?? $request->input('status_publikasi') ?? StatusPublikasi::PUBLISH->value;
 
-        // Upload gambar jika disertakan
         $gambarPath = null;
         if ($request->hasFile('gambar')) {
             $path = $request->file('gambar')->store('pengumuman', 'public');
@@ -75,9 +64,6 @@ class PengumumanController extends Controller
             ->with('success', 'Pengumuman RT berhasil disimpan!');
     }
 
-    /**
-     * Menampilkan form edit pengumuman.
-     */
     public function editPengumuman(int|string $id)
     {
         $pengumuman = Pengumuman::findOrFail($id);
@@ -89,9 +75,6 @@ class PengumumanController extends Controller
         ]);
     }
 
-    /**
-     * Memperbarui pengumuman yang ada.
-     */
     public function updatePengumuman(Request $request, int|string $id)
     {
         $pengumuman = Pengumuman::findOrFail($id);
@@ -112,10 +95,8 @@ class PengumumanController extends Controller
 
         $status = $request->input('status') ?? $request->input('status_publikasi') ?? $pengumuman->status_publikasi->value;
 
-        // Update gambar jika ada upload baru
         $gambarPath = $pengumuman->gambar;
         if ($request->hasFile('gambar')) {
-            // Hapus gambar lama jika ada
             if ($pengumuman->gambar) {
                 $oldPath = str_replace('storage/', '', $pengumuman->gambar);
                 Storage::disk('public')->delete($oldPath);
@@ -135,7 +116,6 @@ class PengumumanController extends Controller
             ->with('success', 'Perubahan pengumuman RT berhasil disimpan!');
     }
 
-    /*** Menghapus pengumuman.*/
     public function hapusPengumuman(int|string $id)
     {
         $pengumuman = Pengumuman::findOrFail($id);

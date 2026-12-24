@@ -8,9 +8,6 @@ use Illuminate\Support\Facades\Hash;
 
 class ProfilController extends Controller
 {
-    /**
-     * Menampilkan halaman Profil & Keamanan Akun Warga
-     */
     public function index()
     {
         $user = auth()->user();
@@ -20,9 +17,6 @@ class ProfilController extends Controller
         return view('warga.profil', compact('user', 'kepala', 'keluarga'));
     }
 
-    /**
-     * Memperbarui nomor telepon / WhatsApp akun warga
-     */
     public function updateKontak(Request $request)
     {
         $request->validate([
@@ -41,9 +35,6 @@ class ProfilController extends Controller
             ->with('success', 'Nomor telepon / WhatsApp berhasil diperbarui!');
     }
 
-    /**
-     * Memperbarui kata sandi akun warga
-     */
     public function updatePassword(Request $request)
     {
         $request->validate([

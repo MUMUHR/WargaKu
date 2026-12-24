@@ -13,18 +13,8 @@ use Illuminate\Support\Facades\Hash;
 use InvalidArgumentException;
 use DomainException;
 
-/**
- * Service Layer untuk Mengelola Data Kependudukan (Kartu Keluarga & Warga)
- * 
- * Bertanggung jawab menangani seluruh logika bisnis entitas kependudukan,
- * termasuk penambahan anggota (BR-14), koreksi biodata, mutasi status keberadaan,
- * transfer akun otomatis (BR-02/BR-03), dan reset kata sandi akun keluarga (BR-04).
- */
 class KependudukanService
 {
-    /**
-     * Mengambil ringkasan statistik kependudukan untuk dashboard dan panel admin
-     */
     public function hitungStatistikKependudukan(): array
     {
         return [
@@ -36,9 +26,6 @@ class KependudukanService
         ];
     }
 
-    /**
-     * Membangun query daftar Kartu Keluarga beserta filter pencarian dan status
-     */
     public function getKeluargaQuery(Request $request): Builder
     {
         $query = Keluarga::with([
@@ -48,7 +35,6 @@ class KependudukanService
             'wargas as jumlah_anggota_hidup' => fn ($q) => $q->where('status_warga', 'hidup'),
         ]);
 
-        // Filter pencarian berdasarkan No KK, Nama Warga, NIK, atau Alamat
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
             $query->where(function ($q) use ($search) {
@@ -61,12 +47,10 @@ class KependudukanService
             });
         }
 
-        // Filter Status Tinggal
         if ($request->filled('status_tinggal')) {
             $query->where('status_tinggal', $request->input('status_tinggal'));
         }
 
-        // Filter Status Ekonomi
         if ($request->filled('status_ekonomi')) {
             $query->where('status_ekonomi', $request->input('status_ekonomi'));
         }
@@ -74,15 +58,6 @@ class KependudukanService
         return $query;
     }
 
-    /**
-     * Menambahkan anggota keluarga baru oleh Admin RT (BR-08 & BR-14)
-     *
-     * Menangani 3 skenario:
-     * 1. NIK baru belum terdaftar -> buat record baru
-     * 2. NIK ada dengan status 'pindah_kk' -> alihkan ke KK tujuan dan hidupkan kembali
-     * 3. NIK sudah ada dan aktif di KK sama atau KK lain -> lempar exception
-     *
-     */
     public function tambahAnggotaOlehAdmin(Keluarga $keluarga, array $data): Warga
     {
         $nik = trim($data['nik'] ?? '');
@@ -96,12 +71,11 @@ class KependudukanService
         $alamat = $data['alamat'] ?? $keluarga->alamat;
 
         if ($existingWarga) {
-            // Skenario: NIK sudah ada pada KK yang sama
             if ($existingWarga->keluarga_id == $keluarga->id && $existingWarga->status_warga === 'hidup') {
                 throw new InvalidArgumentException('NIK sudah terdaftar pada Kartu Keluarga ini.');
             }
 
-            // Skenario: NIK terdaftar dengan status pindah_kk -> pindahkan ke KK baru (BR-14)
+            // Alihkan warga pindah_kk ke KK tujuan tanpa duplikasi baris NIK
             if ($existingWarga->status_warga === 'pindah_kk') {
                 $existingWarga->update(array_merge([
                     'keluarga_id'   => $keluarga->id,
@@ -117,11 +91,9 @@ class KependudukanService
                 return $existingWarga;
             }
 
-            // Skenario: NIK terdaftar di KK lain dengan status aktif/meninggal
             throw new InvalidArgumentException('NIK sudah terdaftar dalam Kartu Keluarga lain.');
         }
 
-        // Skenario: NIK belum ada di sistem -> buat baru
         return Warga::create(array_merge([
             'keluarga_id'   => $keluarga->id,
             'user_id'       => $userId,
@@ -135,11 +107,6 @@ class KependudukanService
         ], $this->normalisasiAtributWarga($data)));
     }
 
-    /**
-     * Memperbarui/mengoreksi data master warga oleh Admin RT (BR-02 & BR-03)
-     *
-     * @throws InvalidArgumentException
-     */
     public function koreksiDataWarga(Warga $warga, array $data): Warga
     {
         $statusLama = $warga->status_warga;
@@ -154,7 +121,6 @@ class KependudukanService
             'status_warga'  => $statusBaru,
         ], $this->normalisasiAtributWarga($data, $warga));
 
-        // Validasi dan pembaruan NIK jika diedit oleh admin
         $newNik = ! empty($data['nik']) ? trim($data['nik']) : null;
         if ($newNik && $newNik !== $warga->nik) {
             $nikSudahAda = Warga::where('nik', $newNik)->where('id', '!=', $warga->id)->exists();
@@ -164,7 +130,7 @@ class KependudukanService
 
             $updateData['nik'] = $newNik;
 
-            // Jika username akun login keluarga terikat dengan NIK lama, perbarui usernamenya
+            // Sinkronkan username akun KK jika terikat dengan NIK lama
             if ($warga->user && $warga->user->username === $warga->nik) {
                 $warga->user->update(['username' => $newNik]);
             }
@@ -172,7 +138,6 @@ class KependudukanService
 
         $warga->update($updateData);
 
-        // BR-02: Jika status_warga berubah keluar dari hidup -> jalankan transfer akun
         if ($statusLama === 'hidup' && in_array($statusBaru, ['pindah_kk', 'meninggal', 'pindah_rumah'])) {
             $warga->prosesTransferAkunOtomatis();
         }
@@ -180,9 +145,6 @@ class KependudukanService
         return $warga;
     }
 
-    /**
-     * Memperbarui status tempat tinggal dan status ekonomi Kartu Keluarga
-     */
     public function ubahStatusKeluarga(Keluarga $keluarga, string $statusTinggal, string $statusEkonomi): Keluarga
     {
         $keluarga->update([
@@ -193,11 +155,7 @@ class KependudukanService
         return $keluarga;
     }
 
-    /**
-     * Me-reset kata sandi akun keluarga menjadi NIK pemilik akun aktif (BR-04)
-     *
-     * @throws InvalidArgumentException
-     */
+    // Reset kata sandi akun KK kembali ke NIK pemilik akun aktif
     public function resetPasswordKeluarga(Keluarga $keluarga): User
     {
         $akun = $this->ambilAkunKeluarga($keluarga);
@@ -213,14 +171,9 @@ class KependudukanService
         return $akun;
     }
 
-    /**
-     * Menghapus anggota keluarga (BR-02 & BR-03)
-     *
-     * @throws DomainException
-     */
     public function hapusAnggota(Warga $warga): void
     {
-        // Cegah menghapus jika kepala keluarga masih memiliki tanggungan anggota keluarga hidup lainnya
+        // Kepala keluarga tidak boleh dihapus selama masih ada anggota hidup lain
         if ($warga->status_hubungan === 'kepala_keluarga') {
             $anggotaLain = Warga::where('keluarga_id', $warga->keluarga_id)
                 ->where('id', '!=', $warga->id)
@@ -232,33 +185,24 @@ class KependudukanService
             }
         }
 
-        // Jalankan transfer akun jika yang dihapus adalah pemegang akun
         $warga->prosesTransferAkunOtomatis();
 
         $warga->delete();
     }
 
-    /**
-     * Menghapus seluruh Kartu Keluarga beserta data terkait
-     */
     public function hapusKeluarga(Keluarga $keluarga): void
     {
         DB::transaction(function () use ($keluarga) {
             $akun = $this->ambilAkunKeluarga($keluarga);
 
-            // Hapus akun warga jika bukan admin
             if ($akun && $akun->role !== 'admin') {
                 $akun->delete();
             }
 
-            // Hapus keluarga (cascade delete akan menghapus warga, iuran, dan riwayat terkait)
             $keluarga->delete();
         });
     }
 
-    /**
-     * Normalisasi atribut kependudukan warga agar seragam dengan schema database.
-     */
     private function normalisasiAtributWarga(array $data, ?Warga $warga = null): array
     {
         return [
@@ -273,9 +217,6 @@ class KependudukanService
         ];
     }
 
-    /**
-     * Helper mengambil akun User yang berelasi dengan Kartu Keluarga
-     */
     public function ambilAkunKeluarga(Keluarga $keluarga): ?User
     {
         return $keluarga->ambilAkunUser();

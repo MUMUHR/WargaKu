@@ -26,25 +26,16 @@ class Surat extends Model
         'status' => StatusSurat::class,
     ];
 
-    /**
-     * Warga pemohon surat (pemilik akun KK)
-     */
     public function pemohon(): BelongsTo
     {
         return $this->belongsTo(Warga::class, 'pemohon_id');
     }
 
-    /**
-     * Warga anggota keluarga yang dituju oleh surat
-     */
     public function wargaTujuan(): BelongsTo
     {
         return $this->belongsTo(Warga::class, 'warga_tujuan_id');
     }
 
-    /**
-     * Status checkers
-     */
     public function isMenunggu(): bool
     {
         return $this->status === StatusSurat::MENUNGGU || $this->status?->value === 'menunggu';
@@ -65,11 +56,7 @@ class Surat extends Model
         return $this->status === StatusSurat::DIBATALKAN || $this->status?->value === 'dibatalkan';
     }
 
-    /**
-     * BR-05: Penomoran Surat
-     * Format NNN/SP/RT04/{bulan_romawi}/{tahun}.
-     * NNN sekuensial dan reset otomatis setiap pergantian tahun kalender.
-     */
+    // Format NNN/SP/RT04/{bulan_romawi}/{tahun}, reset ke 001 tiap pergantian tahun
     public static function generateNomorSurat(?int $tahun = null, ?int $bulan = null): string
     {
         $tahun = $tahun ?? (int) now()->format('Y');
@@ -81,7 +68,6 @@ class Surat extends Model
         ];
         $bulanRomawi = $bulanRomawiList[$bulan] ?? 'I';
 
-        // Cari nomor urut tertinggi berdasarkan tahun penerbitan pada nomor surat (BR-05)
         $suratTahunIni = self::where('nomor_surat', 'like', "%/{$tahun}")
             ->pluck('nomor_surat');
 
@@ -101,13 +87,7 @@ class Surat extends Model
         return "{$nomorUrutPad}/SP/RT04/{$bulanRomawi}/{$tahun}";
     }
 
-    /**
-     * Scope untuk mengurutkan permohonan surat:
-     * 1. Status 'menunggu' paling atas (verifikasi prioritas Admin),
-     * 2. Status 'disetujui',
-     * 3. Status lainnya ('ditolak', 'dibatalkan'),
-     * lalu berdasarkan rilis terbaru (latest id).
-     */
+    // Urutkan prioritas: menunggu -> disetujui -> lainnya, lalu terbaru
     public function scopeUrutPrioritasStatus($query)
     {
         return $query->orderByRaw("CASE WHEN status = 'menunggu' THEN 1 WHEN status = 'disetujui' THEN 2 ELSE 3 END")

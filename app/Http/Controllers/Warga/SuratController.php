@@ -10,26 +10,20 @@ use Illuminate\Http\Request;
 
 class SuratController extends Controller
 {
-    /**
-     * Menampilkan daftar riwayat dan formulir pengajuan surat warga (Layar 2.3.4)
-     */
     public function index(Request $request)
     {
         $user = auth()->user();
 
-        // Ambil data kepala keluarga / warga yang terikat pada akun KK
         $kepala = $user->ambilKepalaKeluarga();
         $keluarga = $user->ambilKeluarga();
 
-        // Ambil seluruh anggota keluarga yang masih hidup dalam satu KK (terurut hierarki KK) untuk opsi pengajuan baru
         $anggotaKeluarga = $keluarga
             ? $keluarga->wargas()->where('status_warga', 'hidup')->urutHierarkiKk()->get()
             : collect();
 
-        // Kumpulkan ID seluruh anggota keluarga (termasuk yang sudah meninggal) agar riwayat surat keluarga tetap muncul
+        // Sertakan seluruh anggota (termasuk non-aktif) agar riwayat surat lama keluarga tetap tampil
         $keluargaWargaIds = $this->ambilDaftarIdKeluarga($user);
 
-        // Ambil seluruh pengajuan surat yang terkait dengan keluarga ini
         $allSurats = Surat::with(['pemohon', 'wargaTujuan'])
             ->where(function ($q) use ($keluargaWargaIds) {
                 $q->whereIn('pemohon_id', $keluargaWargaIds)
@@ -38,18 +32,15 @@ class SuratController extends Controller
             ->urutPrioritasStatus()
             ->get();
 
-        // Hitung statistik ringkasan status surat
         $statMenunggu = $allSurats->filter(fn($s) => $s->isMenunggu())->count();
         $statDisetujui = $allSurats->filter(fn($s) => $s->isDisetujui())->count();
         $statDitolak = $allSurats->filter(fn($s) => $s->isDitolak())->count();
         $totalSurat = $allSurats->count();
 
-        // Alamat domisili keluarga
         $alamatKeluarga = ($kepala && !empty($kepala->alamat))
             ? $kepala->alamat
             : ($anggotaKeluarga->first(fn($w) => !empty($w->alamat))?->alamat ?? 'Jl. Melati Blok A No. 1, RT 04');
 
-        // Siapkan mapping master data anggota keluarga untuk JavaScript auto-fill form
         $dataWargaMap = [];
         foreach ($anggotaKeluarga as $w) {
             $salutation = match ($w->status_hubungan) {
@@ -88,9 +79,6 @@ class SuratController extends Controller
         ));
     }
 
-    /**
-     * Menyimpan pengajuan surat pengantar baru dari warga (Layar 2.3.4 Tab Buat Pengajuan)
-     */
     public function simpan(Request $request)
     {
         $request->validate([
@@ -109,7 +97,7 @@ class SuratController extends Controller
 
         $targetWarga = Warga::findOrFail($request->input('warga_tujuan_id'));
 
-        // Keamanan: pastikan warga tujuan berada dalam KK yang sama dan berstatus hidup (BR-10 & BR-13)
+        // Pastikan warga tujuan berada dalam KK yang sama dan berstatus hidup
         if (! $keluarga || $targetWarga->keluarga_id !== $keluarga->id) {
             return back()->with('error', 'Anda hanya dapat mengajukan permohonan surat untuk anggota dalam Kartu Keluarga Anda.')->withInput();
         }
@@ -133,15 +121,11 @@ class SuratController extends Controller
             ->with('success', 'Pengajuan surat pengantar berhasil dikirim dan masuk dalam antrean verifikasi Pengurus RT 04.');
     }
 
-    /**
-     * Membatalkan pengajuan surat yang masih berstatus menunggu verifikasi
-     */
     public function batalkan(Request $request, int $id)
     {
         $surat = Surat::findOrFail($id);
         $keluargaWargaIds = $this->ambilDaftarIdKeluarga(auth()->user());
 
-        // Keamanan: verifikasi kepemilikan surat
         if (!in_array($surat->pemohon_id, $keluargaWargaIds) && !in_array($surat->warga_tujuan_id, $keluargaWargaIds)) {
             return back()->with('error', 'Anda tidak memiliki hak untuk membatalkan pengajuan surat ini.');
         }
@@ -157,20 +141,15 @@ class SuratController extends Controller
             ->with('success', 'Pengajuan surat pengantar berhasil dibatalkan.');
     }
 
-    /**
-     * Menampilkan dokumen resmi surat pengantar yang telah disetujui untuk dicetak (Layar 2.3.5)
-     */
     public function cetak(int $id)
     {
         $surat = Surat::with(['pemohon', 'wargaTujuan'])->findOrFail($id);
         $keluargaWargaIds = $this->ambilDaftarIdKeluarga(auth()->user());
 
-        // Keamanan: verifikasi hak akses dokumen surat
         if (!in_array($surat->pemohon_id, $keluargaWargaIds) && !in_array($surat->warga_tujuan_id, $keluargaWargaIds)) {
             return redirect()->route('warga.surat')->with('error', 'Anda tidak memiliki hak akses untuk mencetak surat ini.');
         }
 
-        // Hanya surat yang disetujui yang dapat diunduh/dicetak resmi
         if (!$surat->isDisetujui()) {
             return redirect()->route('warga.surat')->with('error', 'Surat belum disetujui oleh Pengurus RT dan belum dapat dicetak.');
         }
@@ -178,9 +157,6 @@ class SuratController extends Controller
         return view('warga.surat-cetak', compact('surat'));
     }
 
-    /**
-     * Mengambil daftar ID seluruh anggota dalam Kartu Keluarga milik user aktif.
-     */
     private function ambilDaftarIdKeluarga($user): array
     {
         $keluarga = $user->ambilKeluarga();

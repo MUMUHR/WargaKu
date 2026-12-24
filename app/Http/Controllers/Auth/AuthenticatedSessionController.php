@@ -9,9 +9,6 @@ use Illuminate\Support\Facades\Auth;
 
 class AuthenticatedSessionController extends Controller
 {
-    /**
-     * Display the login view (menggunakan view kustom WargaKu).
-     */
     public function create()
     {
         if (Auth::check()) {
@@ -23,10 +20,6 @@ class AuthenticatedSessionController extends Controller
         return view('public.login');
     }
 
-    /**
-     * Handle an incoming authentication request.
-     * Redirect berdasarkan role: admin → /admin, warga → /warga
-     */
     public function store(LoginRequest $request)
     {
         $request->authenticate();
@@ -48,9 +41,6 @@ class AuthenticatedSessionController extends Controller
             ->with('success', "Selamat datang kembali, {$nama}! Anda berhasil masuk.");
     }
 
-    /**
-     * Destroy an authenticated session (Logout).
-     */
     public function destroy(Request $request)
     {
         Auth::guard('web')->logout();

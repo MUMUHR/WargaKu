@@ -34,7 +34,7 @@ class PengumumanController extends Controller
         $validated = $request->validate([
             'judul'            => ['required', 'string', 'max:150'],
             'isi'              => ['required', 'string'],
-            'gambar'           => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'gambar'           => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'status_publikasi' => ['nullable', Rule::enum(StatusPublikasi::class)],
         ], [
             'judul.required' => 'Judul pengumuman wajib diisi.',
@@ -42,7 +42,7 @@ class PengumumanController extends Controller
             'isi.required'   => 'Isi konten pengumuman wajib diisi.',
             'gambar.image'   => 'Berkas harus berupa gambar valid.',
             'gambar.mimes'   => 'Format gambar harus JPG, PNG, atau WEBP.',
-            'gambar.max'     => 'Ukuran gambar maksimal 2 MB.',
+            'gambar.max'     => 'Ukuran gambar maksimal 5 MB.',
         ]);
 
         $status = $request->input('status') ?? $request->input('status_publikasi') ?? StatusPublikasi::PUBLISH->value;
@@ -82,7 +82,7 @@ class PengumumanController extends Controller
         $validated = $request->validate([
             'judul'            => ['required', 'string', 'max:150'],
             'isi'              => ['required', 'string'],
-            'gambar'           => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'gambar'           => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'status_publikasi' => ['nullable', Rule::enum(StatusPublikasi::class)],
         ], [
             'judul.required' => 'Judul pengumuman wajib diisi.',
@@ -90,7 +90,7 @@ class PengumumanController extends Controller
             'isi.required'   => 'Isi konten pengumuman wajib diisi.',
             'gambar.image'   => 'Berkas harus berupa gambar valid.',
             'gambar.mimes'   => 'Format gambar harus JPG, PNG, atau WEBP.',
-            'gambar.max'     => 'Ukuran gambar maksimal 2 MB.',
+            'gambar.max'     => 'Ukuran gambar maksimal 5 MB.',
         ]);
 
         $status = $request->input('status') ?? $request->input('status_publikasi') ?? $pengumuman->status_publikasi->value;

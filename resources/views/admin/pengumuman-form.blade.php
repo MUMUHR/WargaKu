@@ -225,7 +225,7 @@
                         Tarik &amp; letakkan foto di sini, atau
                         <a href="#" class="upload-zone__link" onclick="event.preventDefault()">Pilih Berkas</a>
                     </p>
-                    <span class="upload-zone__hint">JPG, JPEG, PNG (Rekomendasi 16:9)</span>
+                    <span class="upload-zone__hint">JPG, JPEG, PNG, WEBP • Maksimal 5 MB (Rekomendasi 16:9)</span>
                 </div>
                 <input type="file" id="input-gambar" name="gambar" accept="image/*"
                        style="display:none" onchange="previewGambar(this)">

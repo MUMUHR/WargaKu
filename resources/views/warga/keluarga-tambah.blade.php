@@ -286,7 +286,7 @@
                             </div>
 
                             <div class="wf-upload-text-hint">
-                                Format didukung: <strong>PDF, JPG, JPEG, PNG</strong> (Maksimal 2 MB per berkas)
+                                Format didukung: <strong>PDF, JPG, JPEG, PNG</strong> (Maksimal 5 MB per berkas)
                             </div>
                         </div>
 
